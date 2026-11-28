@@ -74,8 +74,9 @@ a{color:inherit}
 .g{display:grid;gap:16px;margin-bottom:16px}
 .g-6{grid-template-columns:repeat(6,1fr)}
 .g-2e{grid-template-columns:1fr 1fr}
+.g-3{grid-template-columns:1.15fr 1fr 1fr}
 .g-hero{grid-template-columns:1fr 1.05fr;gap:0}
-@media (max-width:1100px){.g-6{grid-template-columns:repeat(3,1fr)}.g-2e{grid-template-columns:1fr}}
+@media (max-width:1100px){.g-6{grid-template-columns:repeat(3,1fr)}.g-2e,.g-3{grid-template-columns:1fr}}
 @media (max-width:900px){.g-hero{grid-template-columns:1fr}.g-hero>.lado+.lado{border-left:0!important;border-top:1px solid var(--line);padding-left:0!important;padding-top:18px;margin-top:18px}}
 @media (max-width:640px){.g-6{grid-template-columns:1fr 1fr}.wrap{padding:16px}}
 
@@ -259,25 +260,11 @@ svg text{font-family:inherit}
     </article>
   </section>
 
-  <section class="g">
-    <article class="card" aria-labelledby="h-sq">
-      <div class="hd"><div><h2 id="h-sq">Squads</h2><p class="sub" id="sq-sub">Demandas concluídas no período, no que cada squad gastou o tempo e a tendência por semana</p></div><div class="sp"></div><div class="legend" id="leg-mix"></div><button class="ib" data-ajuda="sq" aria-label="Como ler este quadro">?</button></div>
-      <div id="squads"></div>
-    </article>
-  </section>
-
-  <section class="g g-2e">
-    <article class="card" aria-labelledby="h-ab">
-      <div class="hd"><div><h2 id="h-ab">Prontos esperando envio</h2><p class="sub">Agora, na esteira: materiais em "materiais prontos" que ainda não foram enviados</p></div><div class="sp"></div><button class="ib" data-ajuda="ab" aria-label="Como ler este quadro">?</button></div>
-      <div id="ab"></div>
-    </article>
+  <section class="g g-3">
     <article class="card" aria-labelledby="h-cx">
       <div class="hd"><div><h2 id="h-cx">Pedidos da CX</h2><p class="sub">Pedidos que as analistas fizeram e viraram task sozinhos, sem passar pela gestão</p></div><div class="sp"></div><button class="ib" data-ajuda="cx" aria-label="Como ler este quadro">?</button></div>
       <div id="cx"></div>
     </article>
-  </section>
-
-  <section class="g g-2e">
     <article class="card" aria-labelledby="h-pr">
       <div class="hd"><div><h2 id="h-pr">Onde a produção está indo</h2><p class="sub">Leads, microleads e trocas de pote prontas por produto, no período</p></div><div class="sp"></div><button class="ib" data-ajuda="pr" aria-label="Como ler este quadro">?</button></div>
       <div class="rank" id="prod"></div>
@@ -285,13 +272,6 @@ svg text{font-family:inherit}
     <article class="card" aria-labelledby="h-ni">
       <div class="hd"><div><h2 id="h-ni">Packs de ads por nicho</h2><p class="sub">Packs de criativos prontos por nicho, no período</p></div><div class="sp"></div><button class="ib" data-ajuda="ni" aria-label="Como ler este quadro">?</button></div>
       <div class="rank" id="nich"></div>
-    </article>
-  </section>
-
-  <section class="g">
-    <article class="card" aria-labelledby="h-vd">
-      <div class="hd"><div><h2 id="h-vd">Resultado financeiro</h2><p class="sub">Vendas, receita, AOV e ROAS por produto e afiliado</p></div></div>
-      <div class="lock"><div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="#c3c2b7" d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3z"/></svg></div><div><b>Aguardando acesso de leitura à base de vendas</b><p>As vendas por afiliado e produto estão no CRM (Affiliate Center). Com um acesso de leitura liberado para o robô, esta faixa mostra vendas, receita e os afiliados que mais cresceram e caíram no período escolhido.</p></div></div>
     </article>
   </section>
 
@@ -464,7 +444,7 @@ function desenha(){
   PERIODO_TX=r.nome?`${r.nome} · ${fx}`:fx;
   $('#dp-label').textContent=r.nome?`${r.nome} · ${fx}`:fx;
   $('#subtop').innerHTML=`<span>Período: <b>${esc(PERIODO_TX)}</b></span><span>Setas comparam com o que foi feito <b>${esc(CMP_TX)}</b></span><span>Semanas fecham no domingo às 23h59</span>`;
-  hero(); kpis(); chartEsteira(); chartCriativos(); squads(); abertos(); cx(); ranks();
+  hero(); kpis(); chartEsteira(); chartCriativos(); cx(); ranks();
 }
 
 function hero(){
