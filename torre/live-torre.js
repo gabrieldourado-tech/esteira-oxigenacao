@@ -13,9 +13,19 @@ const sh = (c) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inh
 const horaFortaleza = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Fortaleza', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 const noHorario = () => horaFortaleza() >= 6; // das 6h à meia-noite (Fortaleza)
 
+// Além do torre-data.json, cada rodada grava uma cópia com o minuto no nome (m-AAAAMMDDhhmm.json).
+// O painel lê a cópia do minuto: um endereço novo a cada minuto não fica preso no cache do GitHub
+// (o endereço fixo fica até 5 min em cache e a API do GitHub tem limite de 60 leituras por hora por rede).
+const MANTER = 10;
+const historico = [];
+const chaveMinuto = (ms) => new Date(ms).toISOString().slice(0, 16).replace(/[-:T]/g, '');
 function publica() {
   const blob = sh(`git hash-object -w ${OUT}`);
-  const tree = sh(`printf '100644 blob ${blob}\\ttorre-data.json\\n' | git mktree`);
+  historico.push({ nome: `m-${chaveMinuto(Date.now())}.json`, blob });
+  while (historico.length > MANTER) historico.shift();
+  const linhas = [`100644 blob ${blob}\ttorre-data.json`, ...historico.map((h) => `100644 blob ${h.blob}\t${h.nome}`)];
+  const unicas = [...new Map(linhas.map((l) => [l.split('\t')[1], l])).values()].join('\n');
+  const tree = sh(`printf '${unicas}\n' | git mktree`);
   const commit = sh(`git -c user.name=esteira-bot -c user.email=esteira-bot@users.noreply.github.com commit-tree ${tree} -m "Torre ao vivo"`);
   sh(`git push -q -f origin ${commit}:refs/heads/dados-torre`);
 }

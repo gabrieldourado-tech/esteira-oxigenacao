@@ -601,16 +601,16 @@ function ranks(){
 // 1) robô ao vivo: relê o ClickUp a cada minuto e publica no branch dados-torre
 // 2) botão Sincronizar: pergunta direto ao ClickUp (web app do Google Apps Script) o que mudou desde a leitura do robô
 const SYNC_URL='https://script.google.com/macros/s/AKfycbwdVps3bBQxGFzZK2otBJOH00-_qZW5Ilb7OJhxfkOqmAsZsGw3-mrBCKV0SmEf4rLy/exec';
-let SHA='', TXT='', VIVO=false, DIRETO=null, PATCH=null;
+let VIVO=false, DIRETO=null, PATCH=null;
+const chaveMinuto=ms=>new Date(ms).toISOString().slice(0,16).replace(/[-:T]/g,'');
 async function busca(){
-  try{
-    const c=await fetch(`https://api.github.com/repos/${REPO}/commits/${RAMO}`,{cache:'no-cache',headers:{Accept:'application/vnd.github+json'}});
-    if(c.ok){const j=await c.json();
-      if(j.sha!==SHA||!TXT){const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${j.sha}/${ARQ}`);if(r.ok){TXT=await r.text();SHA=j.sha}}
-      if(TXT)return{txt:TXT,vivo:true};
-    }
-  }catch(e){}
-  try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${RAMO}/${ARQ}?t=${Date.now()}`,{cache:'no-store'});if(r.ok)return{txt:await r.text(),vivo:true}}catch(e){}
+  // 1) cópia do minuto publicada pelo robô (endereço novo a cada minuto = sem cache velho)
+  for(let k=1;k<=7;k++){
+    try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${RAMO}/m-${chaveMinuto(Date.now()-k*6e4)}.json`,{cache:'no-store'});if(r.ok)return{txt:await r.text(),vivo:true}}catch(e){}
+  }
+  // 2) arquivo fixo do robô (pode ter até 5 min de cache)
+  try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${RAMO}/${ARQ}`,{cache:'no-store'});if(r.ok)return{txt:await r.text(),vivo:true}}catch(e){}
+  // 3) reserva no próprio site
   const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return{txt:await r.text(),vivo:false};
 }
 // aplica a leitura direta do botão por cima dos dados do robô (até o robô alcançar)
@@ -669,7 +669,7 @@ async function sincroniza(){
   }finally{b.classList.remove('gira');setTimeout(()=>{b.querySelector('span').textContent='Sincronizar'},2500)}
 }
 $('#sync').onclick=sincroniza;
-setInterval(()=>{if(!document.hidden)carrega()},90e3);
+setInterval(()=>{if(!document.hidden)carrega()},60e3);
 setInterval(selo,15e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega()});
 
