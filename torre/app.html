@@ -72,12 +72,12 @@ a{color:inherit}
 
 /* grade */
 .g{display:grid;gap:16px;margin-bottom:16px}
-.g-4{grid-template-columns:repeat(4,1fr)}
+.g-6{grid-template-columns:repeat(6,1fr)}
 .g-2e{grid-template-columns:1fr 1fr}
 .g-hero{grid-template-columns:1fr 1.05fr;gap:0}
-@media (max-width:1100px){.g-4{grid-template-columns:repeat(2,1fr)}.g-2e{grid-template-columns:1fr}}
+@media (max-width:1100px){.g-6{grid-template-columns:repeat(3,1fr)}.g-2e{grid-template-columns:1fr}}
 @media (max-width:900px){.g-hero{grid-template-columns:1fr}.g-hero>.lado+.lado{border-left:0!important;border-top:1px solid var(--line);padding-left:0!important;padding-top:18px;margin-top:18px}}
-@media (max-width:640px){.g-4{grid-template-columns:1fr}.wrap{padding:16px}}
+@media (max-width:640px){.g-6{grid-template-columns:1fr 1fr}.wrap{padding:16px}}
 
 .card{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 16px;position:relative;min-width:0}
 .card h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-secondary);display:flex;align-items:center;gap:8px}
@@ -116,7 +116,8 @@ a{color:inherit}
 .af:first-child .pos{color:#f6c860}
 
 /* kpis */
-.kpi .v{font-size:34px;font-weight:800;letter-spacing:-1px;margin:10px 0 2px;line-height:1;display:inline-block}
+.kpi .v{font-size:32px;font-weight:800;letter-spacing:-1px;margin:10px 0 2px;line-height:1;display:inline-block}
+.kpi .ant{font-size:12px;color:var(--text-muted);margin-left:4px;white-space:nowrap}
 .kpi .d{font-size:12.5px;color:var(--text-muted);margin-top:8px;min-height:34px}
 .delta{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:650;padding:2px 7px;border-radius:6px;margin-top:6px}
 .delta.up{color:#7bd67b;background:rgba(12,163,12,.12)}
@@ -244,7 +245,7 @@ svg text{font-family:inherit}
     </article>
   </section>
 
-  <section class="g g-4" id="kpis" aria-label="Indicadores do período"></section>
+  <section class="g g-6" id="kpis" aria-label="Indicadores do período"></section>
 
   <section class="g g-2e">
     <article class="card" aria-labelledby="h-est">
@@ -253,7 +254,7 @@ svg text{font-family:inherit}
       <div id="ch-est"></div>
     </article>
     <article class="card" aria-labelledby="h-cri">
-      <div class="hd"><div><h2 id="h-cri">Criativos produzidos por semana</h2><p class="sub">Anúncios, hooks e vídeos-review entregues pelos squads</p></div><div class="sp"></div><button class="ib" data-ajuda="cri" aria-label="Como ler este quadro">?</button></div>
+      <div class="hd"><div><h2 id="h-cri">Criativos produzidos por semana</h2><p class="sub">Ads de vídeo (com hooks e vídeos-review) + ads de imagem entregues pelos squads</p></div><div class="sp"></div><button class="ib" data-ajuda="cri" aria-label="Como ler este quadro">?</button></div>
       <div id="ch-cri"></div>
     </article>
   </section>
@@ -308,7 +309,7 @@ const AJUDA={
   hero:['Materiais prontos pros afiliados','<p>Quantos materiais ficaram prontos para os afiliados no período escolhido: packs de ads, leads/microleads e trocas de pote.</p><ul><li>Um material conta quando entra na esteira (edição concluída).</li><li>A seta compara com o período anterior: semana com a semana anterior; se a semana ainda está em andamento, compara com o mesmo trecho da semana passada.</li><li>Clique no número ou nos tipos para ver cada material, com link da task e do Drive.</li></ul>'],
   top:['Top 10 afiliados','<p>Os afiliados que mais receberam material no período, pelo campo 🤝 Afiliados dos cards da esteira (os mesmos nomes do Affiliates CRM).</p><ul><li>Clique no nome para abrir o afiliado no CRM do ClickUp.</li><li>Clique no número para ver os materiais dele, com link da task e do Drive.</li><li>Material sem afiliado marcado na esteira não entra no ranking.</li></ul>'],
   est:['Materiais prontos por semana','<p>Cada barra é uma semana fechada de segunda a domingo. As cores separam o tipo de material.</p><ul><li><b>Esta semana</b> está em andamento (barra hachurada) e muda em tempo real.</li><li>As semanas dentro do período escolhido ficam em destaque.</li><li>"Ver tabela" mostra os mesmos números.</li></ul>'],
-  cri:['Criativos produzidos por semana','<p>Soma das peças das levas de criativos concluídas na semana (ex.: "Leva de 15 Novos Ads" conta 15).</p><ul><li>O número vem do nome da task mãe concluída nos squads.</li><li>Esta semana está em andamento (barra hachurada).</li></ul>'],
+  cri:['Criativos produzidos por semana','<p>Soma dos ads de vídeo e de imagem das demandas concluídas na semana (ex.: "Leva de 15 Novos Ads" conta 15).</p><ul><li>O número vem do nome da task mãe concluída nos squads.</li><li>Esta semana está em andamento (barra hachurada).</li></ul>'],
   sq:['Squads','<p>Uma linha por squad.</p><ul><li><b>Número:</b> tasks mãe concluídas no período. Clique para ver a lista.</li><li><b>Barra colorida:</b> o tipo de trabalho dessas demandas.</li><li><b>Minibarras:</b> concluídas por semana, da mais antiga até esta semana.</li><li>Clique no nome do squad para abrir a lista dele no ClickUp.</li></ul>'],
   ab:['Prontos esperando envio','<p>Retrato de agora (não depende do filtro): cards que estão em "materiais prontos" nas esteiras e ainda não foram para "enviado pros afiliados".</p><ul><li>A etiqueta mostra há quantos dias o material está pronto. Amarelo = 3 dias ou mais.</li><li>Cada item abre a task; "Drive" abre o arquivo; o nome do afiliado abre o CRM.</li><li>Conferência com os envios registrados no Affiliate Center: pendente de acesso de leitura ao CRM.</li></ul>'],
   cx:['Pedidos da CX','<p>Pedidos que as analistas de CX fizeram no fluxo novo e que viraram task no squad certo sem passar pela gestão.</p><ul><li>O nome da analista vem do "Solicitado por" da descrição do pedido.</li><li>Clique numa analista ou num tipo para ver os pedidos, com link de cada task.</li><li>Cancelados são pedidos recusados pelo líder.</li></ul>'],
@@ -354,7 +355,7 @@ function itemHtml(x,tipo){
     return `<div class="it"><i class="sw" style="background:${TIPOS.find(t=>t.k===x.tipo).c}"></i><div class="p">${lnk(x.url,esc(x.nome))}<div class="t">${TIPO1[x.tipo]} · ${afs} · pronto em ${dataHora(x.criado)}${x.aberto?' · <b style="color:#f6c860">ainda não enviado</b>':''}</div></div>${url(x.drive)?`<a class="lk" href="${url(x.drive)}" target="_blank" rel="noopener">Drive ↗</a>`:''}<a class="lk" href="${url(x.url)}" target="_blank" rel="noopener">Task ↗</a></div>`;
   }
   if(tipo==='squad'){
-    return `<div class="it"><i class="sw" style="background:${MIXC[x.cat]||'#55554f'}"></i><div class="p">${lnk(x.url,esc(x.nome))}<div class="t">${SQN[x.squad]||x.squad} · ${esc(x.cat)}${x.qtd?` · ${x.qtd} peças`:''} · concluída em ${dataHora(x.fechado)}</div></div><a class="lk" href="${url(x.url)}" target="_blank" rel="noopener">Task ↗</a></div>`;
+    return `<div class="it"><i class="sw" style="background:${MIXC[x.cat]||'#55554f'}"></i><div class="p">${lnk(x.url,esc(x.nome))}<div class="t">${SQN[x.squad]||x.squad} · ${esc(x.cat)}${x.qtd?` · <b style="color:var(--text-secondary)">${x.qtd} ${x.un||'peças'}</b>`:''} · concluída em ${dataHora(x.fechado)}</div></div><a class="lk" href="${url(x.url)}" target="_blank" rel="noopener">Task ↗</a></div>`;
   }
   if(tipo==='cx'){
     const st=/cancel/.test(x.status)?'<span class="age">recusado</span>':/criad/.test(x.status)?'<span class="age" style="color:#7bd67b">virou task</span>':`<span class="age velho">${esc(x.status)}</span>`;
@@ -505,9 +506,9 @@ function heroTrend(){
 
 function kpis(){
   $('#kpis').innerHTML=C.kpis.map(k=>{
-    const tipo=k.id==='cx'?'cx':'squad';
-    const id=registra(k.rotulo,k.itens,tipo);
-    return `<article class="card kpi clic" data-lista="${id}" role="button" tabindex="0" aria-label="${esc(k.rotulo)}: ${fmt(k.valor)}. Ver a lista"><h2>${esc(k.rotulo)}</h2><div class="v num">${fmt(k.valor)}</div><br>${delta(k.valor,k.anterior)}<div class="d">${esc(k.detalhe)}</div><span class="ver">Ver lista →</span></article>`;
+    const tipo=k.id==='cx'?'cx':'squad';const un={ads:'ads',img:'ads de imagem',presell:'presells',lead:'leads',micro:'microleads'}[k.id];
+    const id=registra(k.rotulo,k.itens.map(x=>un?{...x,un}:x),tipo);
+    return `<article class="card kpi clic" data-lista="${id}" role="button" tabindex="0" aria-label="${esc(k.rotulo)}: ${fmt(k.valor)}. Ver a lista"><h2>${esc(k.rotulo)}</h2><div class="v num">${fmt(k.valor)}</div><br>${delta(k.valor,k.anterior,{curto:true})} <span class="ant" title="${esc(CMP_TX)}">antes: ${fmt(k.anterior)}</span><div class="d">${esc(k.detalhe)}</div><span class="ver">Ver lista →</span></article>`;
   }).join('');
 }
 
@@ -554,7 +555,7 @@ function chartCriativos(){
   const box=$('#ch-cri'); box.innerHTML='';
   const sem=C.semanas;
   barras(box,sem,[{n:'Criativos',c:'var(--series-1)',v:C.criSemanal}],{ariaLabel:'Criativos produzidos por semana',tipoLista:'squad',
-    itensSemana:s=>RAW.squads.map(t=>({...t,cat:T.categoria(t.nome)})).map(t=>({...t,qtd:T.quantidade(t.nome,t.cat)})).filter(t=>t.cat==='Criativos'&&t.qtd>0&&t.fechado>=s.ini&&t.fechado<s.fim)});
+    itensSemana:s=>RAW.squads.filter(t=>t.fechado>=s.ini&&t.fechado<s.fim).map(t=>{const p=T.pecas(t.nome);return {...t,cat:T.categoria(t.nome),qtd:p.ads+p.img}}).filter(t=>t.qtd>0)});
   const nota=document.createElement('p');nota.className='sub';nota.textContent='* esta semana, ainda em andamento · clique numa barra para ver as levas';box.appendChild(nota);
 }
 

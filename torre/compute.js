@@ -79,10 +79,25 @@
     return 'Outros';
   }
   function quantidade(nome, cat) {
-    const n = semAcento(nome);
-    if (cat === 'Criativos') { const m = n.match(/(\d+)\s+(novos\s+|novas\s+)?(ads|hooks|videos?-?reviews|ads de imagem)/); return m ? Number(m[1]) : 0; }
-    if (cat === 'Leads') { const m = n.match(/(\d+)\s+nov[ao]s?\s+(variac[a-z]* de\s+)?(lead|microlead)/); return m ? Number(m[1]) : 0; }
+    const p = pecas(nome);
+    if (cat === 'Criativos') return p.ads + p.img;
+    if (cat === 'Leads') return p.lead + p.micro;
     return 0;
+  }
+  // Peças produzidas numa demanda, lidas do nome da task mãe:
+  // "Leva de 15 Novos Ads" = 15 ads · "Leva de 10 Ads de Imagem" = 10 ads de imagem · "Criação de 3 Presells" = 3 presells
+  // "Criação de 02 Novas Microleads" = 2 microleads · "Criação de 1 Nova Lead" = 1 lead. Hooks e vídeos-review contam como ads.
+  function pecas(nome) {
+    const n = semAcento(nome).replace(/\s+/g, ' ');
+    const q = (re) => { let t = 0; for (const m of n.matchAll(re)) t += Number(m[1]); return t; };
+    const PROD = '(?:criac\\w*|producao|leva|levas)';
+    const img = q(/(\d+) (?:novos? )?ads? de imagem/g);
+    const reviews = q(/(\d+) (?:novos? )?videos?-?reviews?\b/g);
+    const ads = q(/(\d+) (?:novos? )?ads\b(?! de imagem)/g) + q(/(\d+) (?:novos? )?hooks?\b/g) + reviews;
+    const presell = q(/(\d+) (?:novas? )?presells?\b/g);
+    const micro = q(new RegExp(PROD + ' (?:de )?(\\d+) (?:novas? )?microleads?\\b', 'g'));
+    const lead = q(new RegExp(PROD + ' (?:de )?(\\d+) (?:novas? )?(?:variac\\w* de )?leads?\\b', 'g'));
+    return { ads, img, presell, lead, micro, reviews };
   }
 
   const NICHO_PT = {
@@ -134,7 +149,7 @@
     const nichos = conta(estP.filter((e) => e.tipo === 'ads'), (e) => e.nichoPt || 'Sem nicho');
 
     // squads
-    const sq = (raw.squads || []).map((t) => { const cat = categoria(t.nome); return { ...t, cat, qtd: quantidade(t.nome, cat) }; });
+    const sq = (raw.squads || []).map((t) => { const cat = categoria(t.nome); return { ...t, cat, qtd: quantidade(t.nome, cat), p: pecas(t.nome) }; });
     const sqP = sq.filter((t) => dentro(t.fechado, ini, fim));
     const sqC = sq.filter((t) => dentro(t.fechado, cIni, cFim));
     const squads = SQUADS.map((s) => {
@@ -143,9 +158,9 @@
       const semanal = semanas.map((w) => sq.filter((t) => t.squad === s.id && dentro(t.fechado, w.ini, w.fim)).length);
       return { ...s, url: (raw.listas || {})[s.id] || null, entregas: a.length, anterior: b.length, mix, semanal, itens: a };
     });
-    const doTipo = (arr, cat) => arr.filter((t) => t.cat === cat && t.qtd > 0);
     const soma = (arr) => arr.reduce((s, t) => s + t.qtd, 0);
-    const criSemanal = semanas.map((w) => soma(doTipo(sq.filter((t) => dentro(t.fechado, w.ini, w.fim)), 'Criativos')));
+    const daPeca = (arr, k) => arr.map((t) => ({ ...t, qtd: t.p[k] })).filter((t) => t.qtd > 0);
+    const criSemanal = semanas.map((w) => sq.filter((t) => dentro(t.fechado, w.ini, w.fim)).reduce((s, t) => s + t.p.ads + t.p.img, 0));
 
     // CX
     const cx = (raw.cx || []).filter((p) => !/exemplo/i.test(p.nome || ''));
@@ -163,10 +178,15 @@
       itens: cxP,
     };
 
+    const K = (id, rotulo, k, detalhe) => { const a = daPeca(sqP, k), b = daPeca(sqC, k); return { id, rotulo, valor: soma(a), anterior: soma(b), detalhe: detalhe(a), itens: a }; };
+    const levas = (a) => `${a.length} ${a.length === 1 ? 'demanda concluída' : 'demandas concluídas'}`;
+    const revP = soma(daPeca(sqP, 'reviews'));
     const kpis = [
-      { id: 'criativos', rotulo: 'Criativos produzidos', valor: soma(doTipo(sqP, 'Criativos')), anterior: soma(doTipo(sqC, 'Criativos')), detalhe: 'anúncios, hooks e vídeos-review entregues pelos squads', itens: doTipo(sqP, 'Criativos') },
-      { id: 'leads', rotulo: 'Leads e microleads novas', valor: soma(doTipo(sqP, 'Leads')), anterior: soma(doTipo(sqC, 'Leads')), detalhe: 'peças de lead entregues pelos squads', itens: doTipo(sqP, 'Leads') },
-      { id: 'entregas', rotulo: 'Demandas concluídas', valor: sqP.length, anterior: sqC.length, detalhe: 'tasks mãe fechadas nos 5 squads', itens: sqP },
+      K('ads', 'Ads produzidos', 'ads', (a) => `${levas(a)}${revP ? ` · inclui ${revP} vídeos-review` : ''}`),
+      K('img', 'Ads de imagem', 'img', levas),
+      K('presell', 'Presells', 'presell', levas),
+      K('lead', 'Leads', 'lead', levas),
+      K('micro', 'Microleads', 'micro', levas),
       { id: 'cx', rotulo: 'Pedidos da CX', valor: cxP.length, anterior: cxC.length, detalhe: `${cxCriadas.length} viraram task sozinhos · ${cxOut.afiliados} afiliados`, itens: cxP },
     ];
 
@@ -178,5 +198,5 @@
     };
   }
 
-  return { calcula, atalhos, comparacao, inicioSemana, inicioDia, inicioMes, nomeSemana, faixaDatas, partes, diaIni, categoria, quantidade, TIPO_NOME, SQUADS, DIA, SEM, FUSO, MESC };
+  return { calcula, pecas, atalhos, comparacao, inicioSemana, inicioDia, inicioMes, nomeSemana, faixaDatas, partes, diaIni, categoria, quantidade, TIPO_NOME, SQUADS, DIA, SEM, FUSO, MESC };
 });
