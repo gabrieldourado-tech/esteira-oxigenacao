@@ -605,7 +605,7 @@ let VIVO=false, DIRETO=null, PATCH=null;
 const chaveMinuto=ms=>new Date(ms).toISOString().slice(0,16).replace(/[-:T]/g,'');
 async function busca(){
   // 1) cópia do minuto publicada pelo robô (endereço novo a cada minuto = sem cache velho)
-  for(let k=1;k<=7;k++){
+  for(let k=0;k<=7;k++){
     try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${RAMO}/m-${chaveMinuto(Date.now()-k*6e4)}.json`,{cache:'no-store'});if(r.ok)return{txt:await r.text(),vivo:true}}catch(e){}
   }
   // 2) arquivo fixo do robô (pode ter até 5 min de cache)
