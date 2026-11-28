@@ -301,7 +301,7 @@ svg text{font-family:inherit}
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 <div class="mdl" id="mdl" role="dialog" aria-modal="true" aria-labelledby="mdl-h"><div class="bx"><button class="x" id="mdl-x" aria-label="Fechar">×</button><h3 id="mdl-h"></h3><div class="msub" id="mdl-sub"></div><div class="tx" id="mdl-tx"></div></div></div>
 
-<script src="compute.js"></script>
+<script>document.write('<script src="compute.js?v='+Date.now()+'"><\/script>')</script>
 <script>
 const T=window.Torre;
 const REPO='gabrieldourado-tech/esteira-oxigenacao', RAMO='dados-torre', ARQ='torre-data.json';
@@ -316,8 +316,8 @@ const AJUDA={
   pr:['Onde a produção está indo','<p>Quantas leads, microleads e trocas de pote ficaram prontas por produto no período. Clique num produto para ver os materiais.</p>'],
   ni:['Packs de ads por nicho','<p>Quantos packs de criativos ficaram prontos por nicho no período. Clique num nicho para ver os packs.</p>'],
 };
-const TIPOS=[{k:'ads',n:'Packs de ads',c:'var(--series-1)'},{k:'lead',n:'Leads e microleads',c:'var(--series-2)'},{k:'pote',n:'Trocas de pote',c:'var(--series-3)'}];
-const TIPO1={ads:'Pack de ads',lead:'Lead/microlead',pote:'Troca de pote'};
+const TIPOS=[{k:'ads',n:'Packs de ads',c:'var(--series-1)'},{k:'lead',n:'Leads',c:'var(--series-2)'},{k:'micro',n:'Microleads',c:'#9085e9'},{k:'pote',n:'Trocas de pote',c:'var(--series-3)'}];
+const TIPO1={ads:'Pack de ads',lead:'Lead',micro:'Microlead',pote:'Troca de pote'};
 const MIXC={'Criativos':'#3987e5','Leads':'#d95926','Troca de pote':'#199e70','Upsell':'#c98500','Afiliado':'#d55181','Preço e oferta':'#9085e9','Páginas':'#e66767','Outros':'#55554f'};
 const SQN={S1:'Squad 1',S2:'Squad 2',S3:'Squad 3',S4:'Squad 4',AOV:'Squad AOV'};
 const $=s=>document.querySelector(s);
@@ -481,7 +481,7 @@ function hero(){
   $('#top-nota').innerHTML=`${fmt(M.afiliados.length)} afiliados receberam material no período${M.semAfiliado?` · <button class="tg" data-lista="${registra('Materiais sem afiliado marcado',M.itens.filter(e=>!(e.afiliados||[]).length),'esteira')}">${fmt(M.semAfiliado)} sem afiliado marcado</button>`:''}`;
 }
 function heroTrend(){
-  const sem=C.materiais.semanal, dados=sem.map(d=>d.ads+d.lead+d.pote), n=dados.length;
+  const sem=C.materiais.semanal, dados=sem.map(d=>d.ads+d.lead+d.micro+d.pote), n=dados.length;
   const box=$('#hero-t'); box.innerHTML='';
   if(n<2)return;
   const W=520,H=96,m={l:38,r:38}, max=Math.max(1,...dados)*1.18;
@@ -543,7 +543,7 @@ function chartEsteira(){
   const box=$('#ch-est'); box.innerHTML='';
   $('#leg-est').innerHTML=TIPOS.map(t=>`<span><i class="sw" style="background:${t.c}"></i>${t.n}</span>`).join('');
   const sem=C.materiais.semanal;
-  const {svg,tot}=barras(box,sem,TIPOS.map(t=>({n:t.n,c:t.c,v:sem.map(s=>s[t.k])})),{ariaLabel:'Materiais prontos por semana, por tipo',tipoLista:'esteira',itensSemana:s=>RAW.esteira.filter(e=>e.criado>=s.ini&&e.criado<s.fim)});
+  const {svg,tot}=barras(box,sem,TIPOS.map(t=>({n:t.n,c:t.c,v:sem.map(s=>s[t.k])})),{ariaLabel:'Materiais prontos por semana, por tipo',tipoLista:'esteira',itensSemana:s=>C.materiais.todos.filter(e=>e.criado>=s.ini&&e.criado<s.fim)});
   const nota=document.createElement('p');nota.className='sub';nota.textContent='* esta semana, ainda em andamento (barra hachurada) · semanas fora do período ficam apagadas';box.appendChild(nota);
   const tb=document.createElement('table');tb.className='tbl num';tb.hidden=true;
   tb.innerHTML=`<thead><tr><th>Semana</th>${TIPOS.map(t=>`<th>${t.n}</th>`).join('')}<th>Total</th></tr></thead><tbody>${sem.map((d,i)=>`<tr><td>${esc(d.parcial?'Esta semana (tempo real)':d.nome)} · ${d.datas}</td>${TIPOS.map(t=>`<td>${fmt(d[t.k])}</td>`).join('')}<td><b>${fmt(tot[i])}</b></td></tr>`).join('')}</tbody>`;
@@ -597,11 +597,14 @@ function ranks(){
   $('#prod').innerHTML=r(C.produtos,false,'Materiais de '); $('#nich').innerHTML=r(C.nichos,true,'Packs de ads · ');
 }
 
-// ---------- dados: robô ao vivo (branch dados-torre) → reserva no site ----------
-let SHA='', TXT='', VIVO=false;
-async function busca(forcar){
+// ---------- dados ----------
+// 1) robô ao vivo: relê o ClickUp a cada minuto e publica no branch dados-torre
+// 2) botão Sincronizar: pergunta direto ao ClickUp (web app do Google Apps Script) o que mudou desde a leitura do robô
+const SYNC_URL='https://script.google.com/macros/s/AKfycbwdVps3bBQxGFzZK2otBJOH00-_qZW5Ilb7OJhxfkOqmAsZsGw3-mrBCKV0SmEf4rLy/exec';
+let SHA='', TXT='', VIVO=false, DIRETO=null, PATCH=null;
+async function busca(){
   try{
-    const c=await fetch(`https://api.github.com/repos/${REPO}/commits/${RAMO}`,{cache:forcar?'reload':'no-cache',headers:{Accept:'application/vnd.github+json'}});
+    const c=await fetch(`https://api.github.com/repos/${REPO}/commits/${RAMO}`,{cache:'no-cache',headers:{Accept:'application/vnd.github+json'}});
     if(c.ok){const j=await c.json();
       if(j.sha!==SHA||!TXT){const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${j.sha}/${ARQ}`);if(r.ok){TXT=await r.text();SHA=j.sha}}
       if(TXT)return{txt:TXT,vivo:true};
@@ -610,38 +613,68 @@ async function busca(forcar){
   try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${RAMO}/${ARQ}?t=${Date.now()}`,{cache:'no-store'});if(r.ok)return{txt:await r.text(),vivo:true}}catch(e){}
   const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return{txt:await r.text(),vivo:false};
 }
+// aplica a leitura direta do botão por cima dos dados do robô (até o robô alcançar)
+function aplicaPatch(){
+  if(!PATCH||!RAW)return;
+  if(Date.parse(RAW.sincronizado_em)>=PATCH.agora){PATCH=null;DIRETO=null;return}
+  const junta=(lista,novos)=>{const m=new Map(lista.map(x=>[x.id,x]));novos.forEach(x=>m.set(x.id,x));return [...m.values()]};
+  RAW.esteira=junta(RAW.esteira,PATCH.esteira);
+  RAW.cx=junta(RAW.cx,PATCH.cx);
+  const fora=new Set(PATCH.squadsFora);RAW.squads=junta(RAW.squads.filter(t=>!fora.has(t.id)),PATCH.squads);
+}
 function selo(){
   if(!RAW)return;
-  const dt=Date.parse(RAW.sincronizado_em), min=(Date.now()-dt)/6e4;
+  const robo=Date.parse(RAW.sincronizado_em), dt=DIRETO&&DIRETO>robo?DIRETO:robo, min=(Date.now()-dt)/6e4;
   const h=Number(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',hourCycle:'h23'}).format(new Date()));
-  const ok=VIVO&&min<5;
-  $('#frescor-dot').className='dot'+(ok||h<6?'':' velho');
-  const quando=min<1?'agora':min<60?`há ${Math.round(min)} min`:`há ${Math.floor(min/60)} h`;
-  $('#frescor-tx').textContent=`ClickUp lido ${quando} · ${new Date(dt).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'})}${ok?' · ao vivo':h<6?' · robô pausado até 6h':' · atrasado'}`;
-  $('#frescor').title=ok?'O robô relê o ClickUp a cada 1 minuto. O botão Sincronizar busca a leitura mais nova na hora.':'A leitura está atrasada. Clique em Sincronizar.';
+  const ok=min<5, hora=new Date(dt).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('#frescor-dot').className='dot'+(ok?'':' velho');
+  const quando=min<1?'agora':`há ${Math.round(min)} min`;
+  const origem=DIRETO&&DIRETO>robo?'lido direto pelo botão':ok?'robô ao vivo':h<6?'robô pausado até 6h':'atrasado · clique em Sincronizar';
+  $('#frescor-tx').textContent=`ClickUp às ${hora} (${quando}) · ${origem}`;
+  $('#frescor').title='O robô relê o ClickUp a cada 1 minuto. O botão Sincronizar lê o ClickUp na hora.';
 }
 let CARREGANDO=false, ASSIN='';
-async function carrega(forcar){
+async function carrega(){
   if(CARREGANDO)return; CARREGANDO=true;
-  const b=$('#sync'); if(forcar){b.classList.add('gira');b.querySelector('span').textContent='Sincronizando…'}
   try{
-    const {txt,vivo}=await busca(forcar); const d=JSON.parse(txt);
+    const {txt,vivo}=await busca(); const d=JSON.parse(txt);
     if(d.versao!==2)throw new Error('os dados ainda estão no formato antigo; a primeira coleta nova chega em instantes');
     VIVO=vivo; $('#aviso').style.display='none';
     const assin=d.sincronizado_em+'|'+txt.length;
-    if(assin!==ASSIN){ASSIN=assin;RAW=d;desenha()}
-    else RAW.sincronizado_em=d.sincronizado_em;
+    if(assin!==ASSIN){ASSIN=assin;RAW=d;aplicaPatch();desenha()}
     selo();
   }catch(e){const a=$('#aviso');a.style.display='block';a.textContent='Não consegui ler os dados agora ('+e.message+'). Tento de novo em 1 minuto.';console.error(e)}
-  finally{CARREGANDO=false;if(forcar){b.classList.remove('gira');b.querySelector('span').textContent='Sincronizar'}}
+  finally{CARREGANDO=false}
 }
-$('#sync').onclick=()=>carrega(true);
-setInterval(()=>{if(!document.hidden)carrega(false)},60e3);
+async function sincroniza(){
+  const b=$('#sync'); if(b.classList.contains('gira'))return;
+  b.classList.add('gira');b.querySelector('span').textContent='Lendo o ClickUp…';
+  try{
+    await carrega();
+    if(!RAW)throw new Error('sem dados base');
+    const desde=Math.min(Date.parse(RAW.sincronizado_em),PATCH?PATCH.desde:Infinity)-3*6e4;
+    const r=await fetch(`${SYNC_URL}?acao=torre&desde=${desde}&t=${Date.now()}`);
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.erro||'falha na leitura');
+    if(!Array.isArray(j.esteira)){ // web app ainda sem a leitura da Torre: fica com a leitura do robô (até 1 min)
+      selo(); b.querySelector('span').textContent='Atualizado ✓'; return;
+    }
+    if(PATCH){const junta=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>m.set(x.id,x));return [...m.values()]};j.esteira=junta(PATCH.esteira,j.esteira);j.cx=junta(PATCH.cx,j.cx);j.squads=junta(PATCH.squads,j.squads);j.squadsFora=[...new Set([...PATCH.squadsFora,...j.squadsFora])];j.desde=Math.min(PATCH.desde,j.desde)}
+    PATCH=j; DIRETO=j.agora; aplicaPatch(); desenha(); selo();
+    b.querySelector('span').textContent='Atualizado ✓';
+  }catch(e){
+    console.error(e);
+    const a=$('#aviso');a.style.display='block';a.textContent='O botão não conseguiu ler o ClickUp agora ('+e.message+'). Os dados do robô (até 1 min de atraso) continuam valendo.';
+    b.querySelector('span').textContent='Sincronizar';
+  }finally{b.classList.remove('gira');setTimeout(()=>{b.querySelector('span').textContent='Sincronizar'},2500)}
+}
+$('#sync').onclick=sincroniza;
+setInterval(()=>{if(!document.hidden)carrega()},90e3);
 setInterval(selo,15e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega(false)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega()});
 
 F=lePeriodo(); montaPeriodo();
-if(window.__DADOS__){RAW=window.__DADOS__;VIVO=true;desenha();selo()}else carrega(false);
+if(window.__DADOS__){RAW=window.__DADOS__;VIVO=true;desenha();selo()}else carrega();
 </script>
 </body>
 </html>

@@ -31,8 +31,8 @@ function publica() {
       const r = await rodada(estado, { incremental: !full, desde: ultimaBusca - 2 * MIN });
       ultimaBusca = r.inicio; if (full) ultimaFull = t;
       fs.writeFileSync(OUT, JSON.stringify(r.dados));
-      // publica quando algo mudou, na busca completa, ou a cada 2 min (para o painel saber que o robô está vivo)
-      if (r.alteradas > 0 || full || Date.now() - ultimoPush > 2 * MIN) { publica(); ultimoPush = Date.now(); console.log('Publicado.'); }
+      // publica toda rodada: o horário da leitura no painel fica sempre com no máximo 1 min
+      publica(); ultimoPush = Date.now();
       falhas = 0; rodadas++;
     } catch (e) {
       console.log('Falha na rodada:', e.message);

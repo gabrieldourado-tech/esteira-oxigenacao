@@ -14,7 +14,7 @@
     { id: 'S4', nome: 'Squad 4', sub: 'Leads e Microleads' },
     { id: 'AOV', nome: 'Squad AOV', sub: 'Upsells e ticket médio' },
   ];
-  const TIPO_NOME = { ads: 'Pack de ads', lead: 'Lead/microlead', pote: 'Troca de pote' };
+  const TIPO_NOME = { ads: 'Pack de ads', lead: 'Lead', micro: 'Microlead', pote: 'Troca de pote' };
 
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -133,14 +133,15 @@
     const idxSem = (ts) => { const s = inicioSemana(ts); return semanas.findIndex((w) => w.ini === s); };
 
     // esteira
-    const est = (raw.esteira || []).map((e) => ({ ...e, produto: e.produto ? nomeProduto(e.produto) : null, nichoPt: nicho(e.nicho) }));
+    // Lead/Microlead vêm da mesma esteira; o campo 🔧 Segmentação separa os dois
+    const est = (raw.esteira || []).map((e) => ({ ...e, tipo: e.tipo === 'lead' && /micro/i.test(e.seg || e.nome) ? 'micro' : e.tipo, produto: e.produto ? nomeProduto(e.produto) : null, nichoPt: nicho(e.nicho) }));
     const estP = est.filter((e) => dentro(e.criado, ini, fim));
     const estC = est.filter((e) => dentro(e.criado, cIni, cFim));
-    const porTipo = (arr) => ({ ads: arr.filter((e) => e.tipo === 'ads').length, lead: arr.filter((e) => e.tipo === 'lead').length, pote: arr.filter((e) => e.tipo === 'pote').length });
-    const estSemanal = semanas.map((w) => ({ ...w, ads: 0, lead: 0, pote: 0 }));
+    const porTipo = (arr) => ({ ads: arr.filter((e) => e.tipo === 'ads').length, lead: arr.filter((e) => e.tipo === 'lead').length, micro: arr.filter((e) => e.tipo === 'micro').length, pote: arr.filter((e) => e.tipo === 'pote').length });
+    const estSemanal = semanas.map((w) => ({ ...w, ads: 0, lead: 0, micro: 0, pote: 0 }));
     est.forEach((e) => { const i = idxSem(e.criado); if (i >= 0) estSemanal[i][e.tipo]++; });
     // corta semanas iniciais sem nenhum dado da esteira (antes de ela existir)
-    let k0 = estSemanal.findIndex((w) => w.ads + w.lead + w.pote > 0); if (k0 < 0) k0 = 0; k0 = Math.min(k0, Math.max(0, estSemanal.length - 2));
+    let k0 = estSemanal.findIndex((w) => w.ads + w.lead + w.micro + w.pote > 0); if (k0 < 0) k0 = 0; k0 = Math.min(k0, Math.max(0, estSemanal.length - 2));
 
     const afil = conta(estP, (e) => e.afiliados);
     const semAfiliado = estP.filter((e) => !(e.afiliados || []).length).length;
@@ -193,7 +194,7 @@
     return {
       periodo: { ini, fim, cIni, cFim },
       semanas,
-      materiais: { valor: estP.length, anterior: estC.length, tipos: porTipo(estP), itens: estP, semanal: estSemanal.slice(k0), afiliados: afil, semAfiliado },
+      materiais: { valor: estP.length, anterior: estC.length, tipos: porTipo(estP), itens: estP, todos: est, semanal: estSemanal.slice(k0), afiliados: afil, semAfiliado },
       kpis, squads, criSemanal, abertos, produtos, nichos, cx: cxOut,
     };
   }
