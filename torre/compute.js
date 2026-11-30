@@ -14,6 +14,13 @@
     { id: 'S4', nome: 'Squad 4', sub: 'Leads e Microleads' },
     { id: 'AOV', nome: 'Squad AOV', sub: 'Upsells e ticket médio' },
   ];
+  // Responsáveis que aparecem nas subtasks de edição mas não são editores:
+  // Allan Brandão, Leonardo Kaplan, Vinícius Rosendo, Eliel, Ruan Titto, Marcelo Lemos (copys),
+  // Gabriel Martini (head de edição) e Luiz Luz (líder de edição do AOV, entra junto em quase toda edição do AOV)
+  // (os dois líderes contam só quando editam sozinhos)
+  const NAO_EDITORES = new Set([55110354, 78763278, 102821166, 290659104, 94125718, 118138042]);
+  const LIDERES_EDICAO = new Set([100147486, 82100594]);
+  const nomePessoa = (n) => { n = String(n || '').replace(/\s*\|.*$/, '').replace(/\s+TOPG$/i, '').trim(); return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : n; };
   const TIPO_NOME = { ads: 'Pack de ads', lead: 'Lead', micro: 'Microlead', pote: 'Troca de pote' };
 
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -164,9 +171,16 @@
     const soma = (arr) => arr.reduce((s, t) => s + t.qtd, 0);
     const daPeca = (arr, k) => arr.map((t) => ({ ...t, qtd: t.p[k] })).filter((t) => t.qtd > 0);
     const criSemanal = semanas.map((w) => sq.filter((t) => dentro(t.fechado, w.ini, w.fim)).reduce((s, t) => s + t.p.ads + t.p.img, 0));
-    // editores: subtasks de edição concluídas no período, por pessoa (quem divide a task conta para os dois)
-    const edP = (raw.edicoes || []).filter((e) => dentro(e.fechado, ini, fim));
-    const edC = (raw.edicoes || []).filter((e) => dentro(e.fechado, cIni, cFim));
+    // editores: subtasks de edição concluídas no período, por pessoa (quem divide a task conta para os dois).
+    // Copys e líderes que ficam como responsáveis junto com o editor não entram no ranking.
+    const limpa = (e) => {
+      let us = e.editores.filter((u) => !NAO_EDITORES.has(Number(u.id)));
+      if (us.some((u) => !LIDERES_EDICAO.has(Number(u.id)))) us = us.filter((u) => !LIDERES_EDICAO.has(Number(u.id)));
+      return { ...e, editores: us.map((u) => ({ ...u, nome: nomePessoa(u.nome) })) };
+    };
+    const eds = (raw.edicoes || []).map(limpa).filter((e) => e.editores.length);
+    const edP = eds.filter((e) => dentro(e.fechado, ini, fim));
+    const edC = eds.filter((e) => dentro(e.fechado, cIni, cFim));
     const antPor = new Map(); edC.forEach((e) => e.editores.forEach((u) => antPor.set(String(u.id), (antPor.get(String(u.id)) || 0) + 1)));
     const editores = conta(edP, (e) => e.editores.map((u) => ({ id: String(u.id), nome: u.nome }))).map((r) => ({ ...r, anterior: antPor.get(r.id) || 0 }));
 
