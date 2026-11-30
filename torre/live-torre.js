@@ -8,6 +8,7 @@ const { rodada } = require('./sync-torre.js');
 const MIN = 60e3;
 const DURACAO = Number(process.env.DURACAO_MIN || 340) * MIN; // o GitHub encerra jobs em 6h; o robô se religa
 const FULL_CADA = 15 * MIN;
+const EDITORES_CADA = 60 * MIN; // busca completa das edições (mais pesada)
 const OUT = process.env.TORRE_OUT || '/tmp/torre-data.json';
 const sh = (c) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 const horaFortaleza = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Fortaleza', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
@@ -33,13 +34,14 @@ function publica() {
 (async () => {
   if (!process.env.CLICKUP_TOKEN) throw new Error('Falta CLICKUP_TOKEN');
   const inicio = Date.now(); const estado = {};
-  let ultimaFull = 0, ultimaBusca = 0, falhas = 0, rodadas = 0, ultimoPush = 0;
+  let ultimaEd = 0, ultimaFull = 0, ultimaBusca = 0, falhas = 0, rodadas = 0, ultimoPush = 0;
   do {
     const t = Date.now();
     try {
       const full = !estado.esteira || t - ultimaFull > FULL_CADA;
-      const r = await rodada(estado, { incremental: !full, desde: ultimaBusca - 2 * MIN });
-      ultimaBusca = r.inicio; if (full) ultimaFull = t;
+      const ed = !estado.edicoes || t - ultimaEd > EDITORES_CADA;
+      const r = await rodada(estado, { incremental: !full, desde: ultimaBusca - 2 * MIN, editores: ed });
+      ultimaBusca = r.inicio; if (full) ultimaFull = t; if (ed) ultimaEd = t;
       fs.writeFileSync(OUT, JSON.stringify(r.dados));
       // publica toda rodada: o horário da leitura no painel fica sempre com no máximo 1 min
       publica(); ultimoPush = Date.now();

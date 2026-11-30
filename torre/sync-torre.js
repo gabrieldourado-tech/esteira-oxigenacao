@@ -115,9 +115,21 @@ function normCx(t) {
   };
 }
 
+const INSTITUTO = 3139651; // "Instituto Experience" fica como responsável das tasks mãe, não é editor
+const semAcento = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const ehEdicao = (nome) => /\b(editar|edicao)\b/.test(semAcento(nome));
+const nomeEditor = (u) => String(u.username || '').replace(/\s*\|\s*editor.*$/i, '').trim();
+function normEdicao(t, squadDe) {
+  const squad = squadDe(t); const fechado = fechadoEm(t);
+  if (!t.parent || !squad || !fechado || statusTx(t) !== 'feito' || !ehEdicao(t.name)) return null;
+  const editores = (t.assignees || []).filter((u) => u.id !== INSTITUTO).map((u) => ({ id: u.id, nome: nomeEditor(u) }));
+  if (!editores.length) return null;
+  return { id: t.id, url: t.url, nome: t.name || '', pai: t.parent, squad, fechado, editores };
+}
+
 // ---------- uma rodada de coleta ----------
 // estado guarda os registros entre rodadas; incremental = só o que mudou desde `desde`
-async function rodada(estado, { incremental = false, desde = 0 } = {}) {
+async function rodada(estado, { incremental = false, desde = 0, editores = !incremental } = {}) {
   const inicio = Date.now();
   const corte = inicio - JANELA;
   const tipoPorLista = Object.fromEntries(Object.entries(CONFIG.esteiras).map(([tipo, id]) => [id, tipo]));
@@ -134,15 +146,24 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
   const cards = await tarefasTime(qs(qEst));
   // 2) squads (busca completa só traz "feito"; a incremental traz tudo que mudou para tirar o que foi reaberto)
   const listasSq = [...listaSquad.map(([, id]) => id), ...aovIds];
+  // incremental: subtasks=true para pegar também as edições concluídas (subtasks) que mudaram
   const qSq = incremental
-    ? { list_ids: listasSq, include_closed: 'true', subtasks: 'false', ...filtroTempo }
+    ? { list_ids: listasSq, include_closed: 'true', subtasks: 'true', ...filtroTempo }
     : { list_ids: listasSq, include_closed: 'true', subtasks: 'false', statuses: ['feito'], date_done_gt: corte };
-  const brutasSq = await tarefasTime(qs(qSq));
+  const brutasSq = await tarefasTime(qs(qSq), 100);
+  // 2b) edições (subtasks "Editar…"/"Edição…" concluídas): busca completa mais pesada, feita de hora em hora
+  let brutasEd = incremental ? brutasSq.filter((t) => t.parent) : [];
+  if (editores) {
+    const qEd = { list_ids: listasSq, include_closed: 'true', subtasks: 'true', statuses: ['feito'], date_done_gt: corte };
+    brutasEd = (await tarefasTime(qs(qEd), 150)).filter((t) => t.parent);
+  }
   // 3) pedidos da CX
   const qCx = { list_ids: [CONFIG.lista_cx], include_closed: 'true', subtasks: 'false', ...(filtroTempo || {}) };
   const pedidos = await tarefasTime(qs(qCx));
 
   if (!incremental) { estado.esteira = new Map(); estado.squads = new Map(); estado.cx = new Map(); }
+  if (editores || !estado.edicoes) estado.edicoes = new Map();
+  if (!estado.nomes) estado.nomes = new Map();
   let alteradas = 0;
   const aplica = (mapa, brutas, norm) => {
     for (const t of brutas) {
@@ -153,11 +174,20 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
     }
   };
   aplica(estado.esteira, cards, (t) => normEsteira(t, tipoPorLista));
-  aplica(estado.squads, brutasSq, (t) => normSquad(t, squadDe));
+  aplica(estado.squads, brutasSq.filter((t) => !t.parent), (t) => normSquad(t, squadDe));
+  aplica(estado.edicoes, brutasEd, (t) => normEdicao(t, squadDe));
+  brutasSq.filter((t) => !t.parent).forEach((t) => estado.nomes.set(t.id, t.name || ''));
+  // nome da task mãe de cada edição (as mães ainda abertas não vêm na busca dos squads)
+  for (const s of estado.squads.values()) estado.nomes.set(s.id, s.nome);
+  const faltam = [...new Set([...estado.edicoes.values()].map((e) => e.pai).filter((id) => !estado.nomes.has(id)))].slice(0, 40);
+  for (const id of faltam) {
+    try { const t = await api(`/task/${id}`); estado.nomes.set(id, t.name || ''); } catch (e) { estado.nomes.set(id, ''); }
+  }
   aplica(estado.cx, pedidos, normCx);
   // tira o que saiu da janela
   for (const [id, e] of estado.esteira) if (e.criado < corte) estado.esteira.delete(id);
   for (const [id, s] of estado.squads) if (s.fechado < corte) estado.squads.delete(id);
+  for (const [id, e] of estado.edicoes) if (e.fechado < corte) estado.edicoes.delete(id);
 
   const listas = Object.fromEntries([...listaSquad.map(([s, id]) => [s, `https://app.clickup.com/${TEAM}/v/li/${id}`]), ['AOV', `https://app.clickup.com/${TEAM}/v/f/${CONFIG.pasta_aov}`],
     ['esteira_ads', `https://app.clickup.com/${TEAM}/v/li/${CONFIG.esteiras.ads}`], ['esteira_lead', `https://app.clickup.com/${TEAM}/v/li/${CONFIG.esteiras.lead}`], ['esteira_pote', `https://app.clickup.com/${TEAM}/v/li/${CONFIG.esteiras.pote}`],
@@ -171,8 +201,9 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
     esteira: [...estado.esteira.values()].sort((a, b) => b.criado - a.criado),
     squads: [...estado.squads.values()].sort((a, b) => b.fechado - a.fechado),
     cx: [...estado.cx.values()].sort((a, b) => (b.criado || 0) - (a.criado || 0)),
+    edicoes: [...estado.edicoes.values()].map((e) => ({ ...e, pai_nome: estado.nomes.get(e.pai) || null })).sort((a, b) => b.fechado - a.fechado),
   };
-  console.log(`${incremental ? 'incremental' : 'completa'}: esteira ${dados.esteira.length} · squads ${dados.squads.length} · cx ${dados.cx.length} · alteradas ${alteradas}`);
+  console.log(`${incremental ? 'incremental' : 'completa'}: esteira ${dados.esteira.length} · squads ${dados.squads.length} · cx ${dados.cx.length} · edições ${dados.edicoes.length} · alteradas ${alteradas}`);
   return { dados, alteradas, inicio };
 }
 

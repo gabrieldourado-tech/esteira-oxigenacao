@@ -86,18 +86,20 @@
   }
   // Peças produzidas numa demanda, lidas do nome da task mãe:
   // "Leva de 15 Novos Ads" = 15 ads · "Leva de 10 Ads de Imagem" = 10 ads de imagem · "Criação de 3 Presells" = 3 presells
-  // "Criação de 02 Novas Microleads" = 2 microleads · "Criação de 1 Nova Lead" = 1 lead. Hooks e vídeos-review contam como ads.
+  // "Criação de 02 Novas Microleads" = 2 microleads · "Criação de 1 Nova Lead" = 1 lead. Hooks contam como ads; vídeos-review (SIX) não contam.
   function pecas(nome) {
     const n = semAcento(nome).replace(/\s+/g, ' ');
     const q = (re) => { let t = 0; for (const m of n.matchAll(re)) t += Number(m[1]); return t; };
     const PROD = '(?:criac\\w*|producao|leva|levas)';
     const img = q(/(\d+) (?:novos? )?ads? de imagem/g);
     const reviews = q(/(\d+) (?:novos? )?videos?-?reviews?\b/g);
-    const ads = q(/(\d+) (?:novos? )?ads\b(?! de imagem)/g) + q(/(\d+) (?:novos? )?hooks?\b/g) + reviews;
+    // vídeos-review (SIX) não entram em ads
+    const ads = q(/(\d+) (?:novos? )?ads\b(?! de imagem)/g) + q(/(\d+) (?:novos? )?hooks?\b/g);
+    const pote = q(/(\d+) (?:novas? )?trocas? de pote\b/g) || (/troca de pote/.test(n) ? 1 : 0);
     const presell = q(/(\d+) (?:novas? )?presells?\b/g);
     const micro = q(new RegExp(PROD + ' (?:de )?(\\d+) (?:novas? )?microleads?\\b', 'g'));
     const lead = q(new RegExp(PROD + ' (?:de )?(\\d+) (?:novas? )?(?:variac\\w* de )?leads?\\b', 'g'));
-    return { ads, img, presell, lead, micro, reviews };
+    return { ads, img, presell, lead, micro, pote, reviews };
   }
 
   const NICHO_PT = {
@@ -113,7 +115,7 @@
   };
   const conta = (arr, chave) => {
     const m = new Map();
-    arr.forEach((x) => [].concat(chave(x) || []).forEach((k) => { if (!k) return; const id = k.id || k; const r = m.get(id) || { nome: k.nome || k, url: k.url || null, n: 0, itens: [] }; r.n++; r.itens.push(x); m.set(id, r); }));
+    arr.forEach((x) => [].concat(chave(x) || []).forEach((k) => { if (!k) return; const id = k.id || k; const r = m.get(id) || { id, nome: k.nome || k, url: k.url || null, n: 0, itens: [] }; r.n++; r.itens.push(x); m.set(id, r); }));
     return [...m.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
   };
 
@@ -162,6 +164,11 @@
     const soma = (arr) => arr.reduce((s, t) => s + t.qtd, 0);
     const daPeca = (arr, k) => arr.map((t) => ({ ...t, qtd: t.p[k] })).filter((t) => t.qtd > 0);
     const criSemanal = semanas.map((w) => sq.filter((t) => dentro(t.fechado, w.ini, w.fim)).reduce((s, t) => s + t.p.ads + t.p.img, 0));
+    // editores: subtasks de edição concluídas no período, por pessoa (quem divide a task conta para os dois)
+    const edP = (raw.edicoes || []).filter((e) => dentro(e.fechado, ini, fim));
+    const edC = (raw.edicoes || []).filter((e) => dentro(e.fechado, cIni, cFim));
+    const antPor = new Map(); edC.forEach((e) => e.editores.forEach((u) => antPor.set(String(u.id), (antPor.get(String(u.id)) || 0) + 1)));
+    const editores = conta(edP, (e) => e.editores.map((u) => ({ id: String(u.id), nome: u.nome }))).map((r) => ({ ...r, anterior: antPor.get(r.id) || 0 }));
 
     // CX
     const cx = (raw.cx || []).filter((p) => !/exemplo/i.test(p.nome || ''));
@@ -181,13 +188,13 @@
 
     const K = (id, rotulo, k, detalhe) => { const a = daPeca(sqP, k), b = daPeca(sqC, k); return { id, rotulo, valor: soma(a), anterior: soma(b), detalhe: detalhe(a), itens: a }; };
     const levas = (a) => `${a.length} ${a.length === 1 ? 'demanda concluída' : 'demandas concluídas'}`;
-    const revP = soma(daPeca(sqP, 'reviews'));
     const kpis = [
-      K('ads', 'Ads produzidos', 'ads', (a) => `${levas(a)}${revP ? ` · inclui ${revP} vídeos-review` : ''}`),
+      K('ads', 'Ads produzidos', 'ads', levas),
       K('img', 'Ads de imagem', 'img', levas),
       K('presell', 'Presells', 'presell', levas),
       K('lead', 'Leads', 'lead', levas),
       K('micro', 'Microleads', 'micro', levas),
+      K('pote', 'Trocas de pote', 'pote', levas),
       { id: 'cx', rotulo: 'Pedidos da CX', valor: cxP.length, anterior: cxC.length, detalhe: `${cxCriadas.length} viraram task sozinhos · ${cxOut.afiliados} afiliados`, itens: cxP },
     ];
 
@@ -195,7 +202,7 @@
       periodo: { ini, fim, cIni, cFim },
       semanas,
       materiais: { valor: estP.length, anterior: estC.length, tipos: porTipo(estP), itens: estP, todos: est, semanal: estSemanal.slice(k0), afiliados: afil, semAfiliado },
-      kpis, squads, criSemanal, abertos, produtos, nichos, cx: cxOut,
+      kpis, squads, criSemanal, abertos, produtos, nichos, cx: cxOut, editores, edicoes: { total: edP.length, anterior: edC.length },
     };
   }
 
