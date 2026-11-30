@@ -157,9 +157,9 @@ svg text{font-family:inherit}
 @media (max-width:760px){.sq{grid-template-columns:1fr 60px}.sq .mx,.sq .sk{grid-column:1/-1}}
 
 /* editores */
-.eds{columns:2;column-gap:34px}
-@media (max-width:900px){.eds{columns:1}}
-.ed{break-inside:avoid;display:grid;grid-template-columns:28px minmax(0,190px) 1fr 40px 84px;align-items:center;gap:10px;padding:6px;border-radius:8px;font-size:13.5px}
+.eqs{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+@media (max-width:900px){.eqs{grid-template-columns:1fr}}
+.ed{break-inside:avoid;display:grid;grid-template-columns:28px minmax(0,170px) 1fr 40px 84px;align-items:center;gap:10px;padding:6px;border-radius:8px;font-size:13.5px}
 .ed:hover{background:var(--surface-2)}
 .ed .pos{color:var(--text-muted);font-weight:700;font-size:12px;text-align:right}
 .ed .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-primary)}
@@ -314,7 +314,7 @@ const AJUDA={
   sq:['Squads','<p>Uma linha por squad.</p><ul><li><b>Número:</b> tasks mãe concluídas no período. Clique para ver a lista.</li><li><b>Barra colorida:</b> o tipo de trabalho dessas demandas.</li><li><b>Minibarras:</b> concluídas por semana, da mais antiga até esta semana.</li><li>Clique no nome do squad para abrir a lista dele no ClickUp.</li></ul>'],
   ab:['Prontos esperando envio','<p>Retrato de agora (não depende do filtro): cards que estão em "materiais prontos" nas esteiras e ainda não foram para "enviado pros afiliados".</p><ul><li>A etiqueta mostra há quantos dias o material está pronto. Amarelo = 3 dias ou mais.</li><li>Cada item abre a task; "Drive" abre o arquivo; o nome do afiliado abre o CRM.</li><li>Conferência com os envios registrados no Affiliate Center: pendente de acesso de leitura ao CRM.</li></ul>'],
   cx:['Pedidos da CX','<p>Pedidos que as analistas de CX fizeram no fluxo novo e que viraram task no squad certo sem passar pela gestão.</p><ul><li>O nome da analista vem do "Solicitado por" da descrição do pedido.</li><li>Clique numa analista ou num tipo para ver os pedidos, com link de cada task.</li><li>Cancelados são pedidos recusados pelo líder.</li></ul>'],
-  ed:['Editores','<p>Quantas tasks de edição cada editor concluiu no período: as subtasks "🎥 Editar Vídeos", "👨🏻‍💻 Edição do Vídeo", "🎬 Editar Troca de Pote", "🎬 Editar VSL" e parecidas, marcadas como feito nos 5 squads.</p><ul><li>Ordem: de quem mais entregou para quem menos.</li><li>Clique no número para ver as tasks, com o link de cada uma.</li><li>Task com dois editores conta para os dois.</li><li>A seta compara com o período anterior.</li></ul>'],
+  ed:['Editores','<p>Quantas tasks de edição cada editor concluiu no período: as subtasks "🎥 Editar Vídeos", "👨🏻‍💻 Edição do Vídeo", "🎬 Editar Troca de Pote", "🎬 Editar VSL" e parecidas, marcadas como feito nos 5 squads.</p><ul><li>Ordem: de quem mais entregou para quem menos.</li><li>Clique no número para ver as tasks, com o link de cada uma.</li><li>Separado em Nutrição e AOV. Quem editou mas não é dessas equipes aparece embaixo, em "Fora das duas equipes".</li><li>Task com dois editores conta para os dois.</li><li>A seta compara com o período anterior.</li></ul>'],
   pr:['Onde a produção está indo','<p>Quantas leads, microleads e trocas de pote ficaram prontas por produto no período. Clique num produto para ver os materiais.</p>'],
   ni:['Packs de ads por nicho','<p>Quantos packs de criativos ficaram prontos por nicho no período. Clique num nicho para ver os packs.</p>'],
 };
@@ -591,9 +591,14 @@ function abertos(){
 }
 
 function editores(){
-  const E=C.editores, max=Math.max(1,...E.map(e=>e.n));
-  $('#ed-sub').textContent=`${fmt(C.edicoes.total)} tasks de edição concluídas no período por ${fmt(E.length)} editores · de quem mais entregou para quem menos`;
-  $('#eds').innerHTML=E.length?E.map((e,i)=>`<div class="ed"><span class="pos num">${i+1}º</span><span class="nm" title="${esc(e.nome)}">${esc(e.nome)}</span><div class="bar" style="width:${e.n/max*100}%"></div><button class="q num" data-lista="${registra('Edições de '+e.nome,e.itens,'edicao')}" title="Ver as tasks">${fmt(e.n)}</button>${delta(e.n,e.anterior,{curto:true})}</div>`).join(''):(RAW.edicoes?'<p class="sub">Nenhuma task de edição concluída no período.</p>':'<p class="sub">Coletando as edições no ClickUp… aparece na próxima leitura do robô.</p>');
+  const E=C.editores;
+  const max=Math.max(1,...E.nutricao.map(e=>e.n),...E.aov.map(e=>e.n));
+  const soma=l=>l.reduce((s,e)=>s+e.n,0);
+  const lista=(arr,tit)=>`<div><div class="subt" style="margin-top:0">${tit} · <span class="num" style="color:var(--text-secondary)">${fmt(soma(arr))} tasks</span></div>${arr.map((e,i)=>`<div class="ed"><span class="pos num">${i+1}º</span><span class="nm" title="${esc(e.nome)}">${esc(e.nome)}</span><div class="bar" style="width:${e.n/max*100}%"></div>${e.n?`<button class="q num" data-lista="${registra('Edições de '+e.nome,e.itens,'edicao')}" title="Ver as tasks">${fmt(e.n)}</button>`:'<span class="q num" style="cursor:default;color:var(--text-muted)">0</span>'}${delta(e.n,e.anterior,{curto:true})}</div>`).join('')}</div>`;
+  $('#ed-sub').textContent='Tasks de edição concluídas no período, de quem mais entregou para quem menos';
+  if(!RAW.edicoes){$('#eds').innerHTML='<p class="sub">Coletando as edições no ClickUp… aparece na próxima leitura do robô.</p>';return}
+  const out=E.outros.length?`<p class="nota">Fora das duas equipes: ${E.outros.map(o=>`<button class="tg" data-lista="${registra('Edições de '+o.nome,o.itens,'edicao')}">${esc(o.nome)} ${fmt(o.n)}</button>`).join(' ')}</p>`:'';
+  $('#eds').innerHTML=`<div class="eqs">${lista(E.nutricao,'Nutrição')}${lista(E.aov,'AOV')}</div>${out}`;
 }
 function cx(){
   const X=C.cx; const maxA=Math.max(1,...X.analistas.map(t=>t.n)), maxT=Math.max(1,...X.tipos.map(t=>t.n));

@@ -21,6 +21,11 @@
   const NAO_EDITORES = new Set([55110354, 78763278, 102821166, 290659104, 94125718, 118138042]);
   const LIDERES_EDICAO = new Set([100147486, 82100594]);
   const nomePessoa = (n) => { n = String(n || '').replace(/\s*\|.*$/, '').replace(/\s+TOPG$/i, '').trim(); return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : n; };
+  // Equipes de edição e como cada editor aparece no painel (por ID do ClickUp)
+  const EQUIPES_EDICAO = {
+    nutricao: { 118086227: 'Lanaboy', 118100676: 'Arlenzada', 48986687: 'Guedes', 111935147: 'Raphazord', 111908115: 'Tailan', 118091413: 'Borges', 260591197: 'Lucas Araujo' },
+    aov: { 106140355: 'Matheus PC da Tesla', 75510797: 'Lucão', 118130433: 'Felipão', 82065766: 'Cleverton' },
+  };
   const TIPO_NOME = { ads: 'Pack de ads', lead: 'Lead', micro: 'Microlead', pote: 'Troca de pote' };
 
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -182,7 +187,14 @@
     const edP = eds.filter((e) => dentro(e.fechado, ini, fim));
     const edC = eds.filter((e) => dentro(e.fechado, cIni, cFim));
     const antPor = new Map(); edC.forEach((e) => e.editores.forEach((u) => antPor.set(String(u.id), (antPor.get(String(u.id)) || 0) + 1)));
-    const editores = conta(edP, (e) => e.editores.map((u) => ({ id: String(u.id), nome: u.nome }))).map((r) => ({ ...r, anterior: antPor.get(r.id) || 0 }));
+    const todos = conta(edP, (e) => e.editores.map((u) => ({ id: String(u.id), nome: u.nome }))).map((r) => ({ ...r, anterior: antPor.get(r.id) || 0 }));
+    const equipe = (k) => {
+      const mapa = EQUIPES_EDICAO[k];
+      const lista = Object.keys(mapa).map((id) => { const r = todos.find((x) => x.id === id); return { id, nome: mapa[id], n: r ? r.n : 0, itens: r ? r.itens : [], anterior: antPor.get(id) || 0 }; });
+      return lista.sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
+    };
+    const dasEquipes = new Set([...Object.keys(EQUIPES_EDICAO.nutricao), ...Object.keys(EQUIPES_EDICAO.aov)]);
+    const editores = { nutricao: equipe('nutricao'), aov: equipe('aov'), outros: todos.filter((r) => !dasEquipes.has(r.id)) };
 
     // CX
     const cx = (raw.cx || []).filter((p) => !/exemplo/i.test(p.nome || ''));
