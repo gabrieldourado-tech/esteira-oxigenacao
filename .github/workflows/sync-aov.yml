@@ -1,0 +1,38 @@
+name: Atualizar Central AOV (reserva)
+
+# Reserva: o painel lê os dados do robô ao vivo (aov-ao-vivo.yml). Este aqui só atualiza
+# a cópia aov/data.json do site a cada 3 horas, usada se o robô ao vivo estiver fora do ar.
+on:
+  schedule:
+    - cron: '29 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-aov
+  cancel-in-progress: false
+
+jobs:
+  sync-aov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Puxar dados do ClickUp
+        run: node aov/sync-aov.js
+        env:
+          CLICKUP_TOKEN: ${{ secrets.CLICKUP_TOKEN }}
+      - name: Salvar dados
+        run: |
+          git add aov/data.json
+          if git diff --cached --quiet; then echo "Sem mudanças"; exit 0; fi
+          git config user.name "esteira-bot"
+          git config user.email "esteira-bot@users.noreply.github.com"
+          git commit -m "Atualiza dados da Central AOV"
+          for i in 1 2 3 4; do git pull --rebase -X theirs && git push && exit 0; sleep 7; done
+          exit 1
