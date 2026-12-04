@@ -195,6 +195,35 @@ a{color:inherit}
 #toast.err{border-color:#7a2d30;color:#ffaaa3}
 #toast button{all:unset;cursor:pointer;color:var(--prox);font-weight:700}
 
+/* modal "O time agora" */
+.modal .box.time{width:min(860px,95vw);padding:24px 26px 26px}
+.t-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.t-top p{margin:4px 0 0;font-size:14px;color:var(--tx2);max-width:60ch}
+.t-top p b{color:var(--tx)}
+.t-lista{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tp{background:var(--base);border:1px solid var(--borda);border-radius:12px;padding:14px 16px 12px;border-top:3px solid var(--cor,#555)}
+.modal.abrindo .tp{animation:tp .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 55ms)}
+@keyframes tp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tp-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tp-h .nm{font-size:18px;font-weight:800;font-stretch:90%}
+.tp-h .sinal{margin:0 0 0 auto}
+.lin{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:62px 1fr;gap:10px;width:100%;padding:7px 8px;border-radius:8px;margin:0 -8px;width:calc(100% + 16px)}
+.lin:hover{background:#23262d}
+.lin .q{font-size:12px;color:var(--mut);padding-top:2px}
+.lin .q.agora{color:var(--tx)}
+.lin .o{min-width:0}
+.lin .o b{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:700;font-stretch:88%;line-height:1.25}
+.lin .o b i{width:9px;height:9px;border-radius:50%;flex:none}
+.lin .o span{display:block;color:var(--tx2);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lin .o b .nmt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;color:var(--tx);font-size:14.5px;margin:0}
+.lin .o b em{font-style:normal;font-weight:600;font-size:12px;color:var(--tx2);white-space:nowrap;flex:none}
+.lin .o b em.late{color:#ff8a80}.lin .o b em.hoje{color:#f5cd6b}.lin .o b em.nada{color:var(--mut);font-weight:400}
+.lin.nada{cursor:default}.lin.nada:hover{background:none}
+.lin.nada .o b{font-weight:500;color:var(--mut)}
+.lin.nada.ruim .o b{color:#ff9a90}
+.tp-rod{margin-top:8px;padding-top:8px;border-top:1px dashed var(--borda);font-size:12px;color:var(--mut)}
+@media (max-width:700px){.t-lista{grid-template-columns:1fr}}
+
 @media (max-width:900px){
   :root{--cab:100%;--zAgora:100%}
   .topo{grid-template-columns:1fr;align-items:start}.relogio{justify-self:start;text-align:left}.relogio .dia{justify-content:flex-start}
@@ -211,7 +240,7 @@ a{color:inherit}
   <div class="relogio"><div class="hora tab" id="hora">--:--</div><div class="dia"><span class="vivo" id="vivo"></span><span id="frescor">lendo o ClickUp…</span></div></div>
   <div class="acoes">
     <input class="busca" id="busca" type="search" placeholder="Buscar task, produto, afiliado" aria-label="Buscar">
-    <button class="bt" id="fu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h8M4 6h.01M4 12h.01M4 18h.01"/></svg>Follow-up</button>
+    <button class="bt" id="fu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.6c2.2.1 3.9 1.5 4.6 4"/></svg>Time agora</button>
     <button class="bt" id="sync" title="Ler o ClickUp de novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Atualizar</button>
   </div>
 </header>
@@ -227,7 +256,7 @@ a{color:inherit}
 <footer class="rodape"><span id="rod"></span><span>Arraste um clipe para outra trilha para trocar o responsável.</span><button id="ajuda">Como o painel decide cada coisa</button></footer>
 
 <div id="gav" aria-hidden="true"><div class="fundo"></div><aside class="pn" id="gav-pn" role="dialog" aria-label="Editar task"></aside></div>
-<div class="modal" id="m-fu"><div class="box"><h2>Follow-up do time</h2><p>Pronto para colar no grupo.</p><textarea id="fu-tx" readonly></textarea><div class="acts"><button class="bt" data-fecha>Fechar</button><button class="bt" id="fu-copia" style="border-color:var(--prox)">Copiar texto</button></div></div></div>
+<div class="modal" id="m-fu"><div class="box time"><div class="t-top"><div><h2>O time agora</h2><p id="t-resumo"></p></div><button class="bt" data-fecha>Fechar</button></div><div id="t-lista" class="t-lista"></div></div></div>
 <div class="modal" id="m-pin"><div class="box" style="width:min(400px,94vw)"><h2>Código de edição</h2><p>Só na primeira alteração neste navegador. Depois fica salvo.</p><input id="pin-in" type="password" autocomplete="off" placeholder="Código"><div class="acts"><button class="bt" data-fecha>Cancelar</button><button class="bt" id="pin-ok" style="border-color:var(--prox)">Salvar alteração</button></div></div></div>
 <div class="modal" id="m-aj"><div class="box"><h2>Como o painel decide cada coisa</h2><ul>
   <li><b>O que entra:</b> tudo em aberto na pasta Squad AOV, com os mesmos filtros da view AOV Daily, e as tasks dos editores de AOV em qualquer lugar do ClickUp, inclusive no Marketing.</li>
@@ -412,29 +441,36 @@ function desenha(){
   $('#outros').innerHTML=outros.size&&!(m&&m.pessoas)?`<button id="ver-outros">${VER_OUTROS?'Esconder':'Mostrar'} outras pessoas com tasks de AOV (${[...outros.keys()].map(id=>pessoa(id).curto).join(', ')})</button>`:'';
   $('#rod').textContent=`${itens.length} tasks em aberto · ${itens.filter(t=>t.origem==='Marketing').length} do Marketing`;
   if(PRIMEIRA){PRIMEIRA=false;const me=$('#mesa');me.classList.add('entra');setTimeout(()=>me.classList.remove('entra'),1800)}
-  if($('#m-fu').style.display==='grid')$('#fu-tx').value=followup();
+  if($('#m-fu').style.display==='grid')timeAgora();
   if(GAV)abreGaveta(GAV,true);
 }
 
-// ---------- follow-up ----------
-function followup(){
+// ---------- o time agora ----------
+function timeAgora(){
   prepara(); const itens=filtraBase(modelo());
-  const quando=new Date().toLocaleString('pt-BR',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às');
-  const li=t=>`${limpa(t.nome)} (${nomePai(t)||t.lista.nome}${t.origem==='Marketing'?', Marketing':''}) | ${t.status} | ${ddmm(t.prazo)}`;
-  const out=[`*Follow-up AOV, ${quando}*`];
-  for(const p of [...editores(),pessoa(KAPLAN)]){
-    const meus=itens.filter(t=>t.tr.includes(p.id));
-    const agora=meus.filter(t=>t.cat==='agora'||t.cat==='rev').sort(ordemFila), fila=meus.filter(t=>t.cat==='fila').sort(ordemFila);
-    const late=meus.filter(atrasada).length;
-    out.push('',`*${p.curto||p.nome}*`);
-    if(agora.length)agora.forEach(t=>out.push(`▶ Agora: ${li(t)}`));else out.push('▶ Agora: nada em andamento');
-    out.push(fila[0]?`⏭ Próxima: ${li(fila[0])}`:(p.papel==='editor'?'⏭ Próxima: nada liberado':'⏭ Próxima: nada'));
-    if(fila.length>1)out.push(`   mais ${fila.length-1} na fila`);
-    if(late)out.push(`⚠ ${late} atrasada${late>1?'s':''}`);
-  }
-  const sem=itens.filter(t=>t.tr[0]==='sem');
-  if(sem.length){out.push('',`*Sem responsável (${sem.length})*`);sem.slice(0,10).forEach(t=>out.push(`• ${li(t)}`))}
-  return out.join('\n');
+  const pessoas=[...editores(),pessoa(KAPLAN)];
+  const linha=(t,q,agora)=>{const d=rotuloData(t.prazo);return `<button class="lin" data-abrir="${esc(t.id)}"><span class="q${agora?' agora':''}">${q}</span><span class="o"><b><i style="background:${esc(corStatus(t))}"></i><span class="nmt">${esc(limpa(t.nome))}</span><em class="${d.cls}">${esc(d.tx)}</em></b><span>${esc(nomePai(t)||t.lista.nome||'')}${t.origem==='Marketing'?' (Marketing)':''}</span></span></button>`};
+  const nada=(q,txt,ruim)=>`<div class="lin nada${ruim?' ruim':''}"><span class="q">${q}</span><span class="o"><b>${txt}</b></span></div>`;
+  let trabalhando=0, parados=0;
+  const blocos=pessoas.map((p,i)=>{
+    const meus=itens.filter(t=>t.tr.includes(p.id)), ed=p.papel==='editor';
+    const agora=meus.filter(t=>t.cat==='agora'||t.cat==='rev').sort((a,b)=>(a.cat==='rev')-(b.cat==='rev')||ordemFila(a,b));
+    const fila=meus.filter(t=>t.cat==='fila').sort(ordemFila), late=meus.filter(atrasada).length, esp=meus.filter(t=>t.cat==='bloq').length;
+    if(ed&&agora.some(t=>t.cat==='agora'))trabalhando++;
+    if(ed&&!agora.length&&!fila.length)parados++;
+    const sinal=ed&&!agora.length&&!fila.length?'<span class="sinal ruim">sem task</span>':late?`<span class="sinal ruim">${late} atrasada${late>1?'s':''}</span>`:agora.filter(t=>t.cat==='agora').length>1?`<span class="sinal atn">${agora.filter(t=>t.cat==='agora').length} ao mesmo tempo</span>`:'';
+    const ag=agora.slice(0,2).map((t,j)=>linha(t,j?'':(t.cat==='rev'?'Entregou':'Agora'),true)).join('')||nada('Agora','Nada em andamento',ed);
+    const dep=fila[0]?linha(fila[0],'Depois',false):nada('Depois',ed?'Nada liberado para começar':'Nada liberado',ed);
+    const rod=[agora.length>2?`mais ${agora.length-2} em andamento`:'',fila.length>1?`mais ${fila.length-1} na fila`:'',esp?`${esp} esperando etapa anterior`:''].filter(Boolean).join(', ');
+    return `<section class="tp" style="--cor:${esc(p.cor)};--i:${i}"><div class="tp-h">${avatar(p.id)}<span class="nm">${esc(p.curto||p.nome)}</span>${sinal}</div>${ag}${dep}${rod?`<div class="tp-rod">${rod[0].toUpperCase()+rod.slice(1)}</div>`:''}</section>`;
+  });
+  const revs=itens.filter(t=>t.cat==='rev').length, sem=itens.filter(t=>t.tr[0]==='sem').length, total=editores().length;
+  const frases=[`<b>${trabalhando} de ${total} editores</b> com a mão na massa agora.`];
+  if(revs)frases.push(`<b>${revs} entrega${revs>1?'s':''}</b> esperando sua revisão.`);
+  if(parados)frases.push(`<b>${parados} editor${parados>1?'es':''}</b> sem task para pegar.`);
+  if(sem)frases.push(`<b>${sem} task${sem>1?'s':''}</b> sem responsável.`);
+  $('#t-resumo').innerHTML=frases.join(' ');
+  $('#t-lista').innerHTML=blocos.join('');
 }
 
 // ---------- gaveta: editar a task ----------
@@ -536,8 +572,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){fechaGaveta();docum
 let tq; $('#busca').oninput=e=>{clearTimeout(tq);tq=setTimeout(()=>{F.q=e.target.value;desenha()},150)};
 function abreModal(id){$('#'+id).style.display='grid'}
 function fechaModal(id){$('#'+id).style.display='none'}
-$('#fu').onclick=()=>{if(!RAW)return;$('#fu-tx').value=followup();abreModal('m-fu')};
-$('#fu-copia').onclick=async()=>{const ta=$('#fu-tx');try{await navigator.clipboard.writeText(ta.value)}catch(e){ta.select();document.execCommand('copy')}toast('Follow-up copiado')};
+$('#fu').onclick=()=>{if(!RAW)return;timeAgora();const m=$('#m-fu');m.classList.add('abrindo');abreModal('m-fu');setTimeout(()=>m.classList.remove('abrindo'),900)};
+$('#t-lista').addEventListener('click',e=>{const l=e.target.closest('[data-abrir]');if(!l)return;fechaModal('m-fu');abreGaveta(l.dataset.abrir)});
 $('#ajuda').onclick=()=>abreModal('m-aj');
 let tt, DESF=null;
 function toast(m,err,desfazer){const t=$('#toast');DESF=desfazer||null;t.innerHTML=`<span>${esc(m)}</span>${desfazer?'<button id="desf">Desfazer</button>':''}`;t.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',desfazer?7000:err?6000:2400);const d=$('#desf');if(d)d.onclick=()=>{t.className='';const f=DESF;DESF=null;if(f)f()}}
