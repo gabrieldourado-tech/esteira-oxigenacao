@@ -1,0 +1,25 @@
+{
+  "_leia": "Configuração da Central AOV (painel do Kaplan). Pode editar direto no GitHub. 'pessoas' define quem aparece e em que ordem; papel = editor | lider | copy | infra | outro. Editores são buscados no ClickUp inteiro (inclusive Marketing); os demais só aparecem pelo que está na pasta Squad AOV ou junto com um editor. Os textos de status são comparados sem acento e em minúsculas.",
+  "pasta_aov": "901315115212",
+  "instituto": 3139651,
+  "espacos": { "90133029526": "Afiliados", "90130144805": "Marketing" },
+  "pessoas": [
+    { "id": 106140355, "nome": "Matheus Aguiar", "curto": "Matheus", "papel": "editor", "cor": "#60A5FA" },
+    { "id": 75510797, "nome": "Lucas Rodrigues", "curto": "Lucão", "papel": "editor", "cor": "#F472B6" },
+    { "id": 118130433, "nome": "Felipe Marcellino", "curto": "Felipão", "papel": "editor", "cor": "#34D399" },
+    { "id": 82065766, "nome": "Cleverton Freitas", "curto": "Cleverton", "papel": "editor", "cor": "#FBBF24" },
+    { "id": 82100594, "nome": "Luiz Luz", "curto": "Luizão", "papel": "lider", "cor": "#A78BFA" },
+    { "id": 78763278, "nome": "Leonardo Kaplan", "curto": "Kaplan", "papel": "copy", "cor": "#F97316" },
+    { "id": 118125018, "nome": "Pablo Gabriel", "curto": "Pablo", "papel": "infra", "cor": "#94A3B8" },
+    { "id": 112049379, "nome": "Vini Malvas", "curto": "Malvas", "papel": "infra", "cor": "#94A3B8" },
+    { "id": 55110354, "nome": "Allan Brandão", "curto": "Allan", "papel": "outro", "cor": "#94A3B8" },
+    { "id": 284538214, "nome": "Gabriel Dourado", "curto": "Douradex", "papel": "outro", "cor": "#94A3B8" }
+  ],
+  "_supervisores": "Quando uma task tem um editor e também um supervisor (Kaplan, Luizão), ela aparece só no card do editor.",
+  "supervisores": [78763278, 82100594],
+  "segmentacao_fora": ["6fb3da50-b46c-4117-ba5d-c55712a5aa28", "c4492396-8406-4cdd-aa31-559d816c1361"],
+  "status_fora": "^(standby|stand by|cancelad|nao feito|feito|concluid|done|complete|closed|materiais prontos|entregue|arquivad)",
+  "status_agora": "fazendo|andamento|ajust|revis|aprovac|producao|gravando|editando",
+  "status_revisao": "revis|aprovac",
+  "status_bloqueado": "nao executar|aguard|bloque|esperando|depende"
+}
