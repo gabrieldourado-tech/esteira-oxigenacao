@@ -180,6 +180,7 @@ a{color:inherit}
   <li><b>O que entra:</b> tudo em aberto na pasta Squad AOV (mesmos filtros da view AOV Daily: sem standby, feito, cancelado, Implementação e Follow-up) e as tasks dos editores de AOV em qualquer lugar do ClickUp, inclusive no Marketing.</li>
   <li><b>Agora:</b> status fazendo, ajuste ou revisão. <b>Próxima:</b> a primeira task liberada (pendente, a fazer), na ordem prioridade → prazo. <b>Aguardando etapa anterior:</b> status "não executar"; mostra de quem ela depende.</li>
   <li><b>Dono da task:</b> se uma task tem um editor e também o Kaplan ou o Luizão, ela aparece só no card do editor.</li>
+  <li><b>Paradas há +15 dias:</b> ninguém mexeu na task no ClickUp há mais de 15 dias. Normalmente é lixo para cancelar ou fechar.</li>
   <li><b>Atrasada:</b> prazo já passou e a task não foi concluída. <b>Sem data:</b> task em andamento ou liberada sem prazo. <b>Sem próxima:</b> editor sem nada em andamento e sem nada liberado.</li>
   <li><b>Edição:</b> clique na bandeira, no status, na data ou nos responsáveis. A mudança vai direto para o ClickUp; no histórico da task aparece no nome do dono do token do painel.</li>
   <li><b>Atualização:</b> o robô relê o ClickUp a cada 1 minuto, das 6h à meia-noite.</li>
@@ -274,6 +275,7 @@ const KPIS=[
   {k:'nodate',nome:'sem data',cls:'warn',f:t=>t.prazo==null&&t.cat!=='bloq'},
   {k:'semdono',nome:'sem responsável',cls:'bad',f:t=>!t.donos.length},
   {k:'parado',nome:'editores sem próxima',cls:'bad',pessoas:true},
+  {k:'velha',nome:'paradas há +15 dias',cls:'',f:t=>(t.atualizado||0)<Date.now()-15*DIA},
 ];
 function filtraBase(itens){
   const q=semAcento(F.q);
@@ -302,6 +304,7 @@ function linha(t,{prox=false,esp=false}={}){
     <div class="l2"><span class="org${t.origem==='Marketing'?' mkt':''}" title="${esc((t.pasta&&t.pasta.nome||'')+' › '+(t.lista.nome||''))}">${esc(org)}</span>
       <button class="ed" data-ed="status"><i style="background:${esc(t.cor||'#888')}"></i>${esc(t.status)}</button>
       <button class="ed ${d.cls}" data-ed="prazo">${esc(d.tx)}</button>
+      ${(t.atualizado||0)<Date.now()-15*DIA?`<span class="org" title="Última mudança no ClickUp">parada há ${Math.floor((Date.now()-t.atualizado)/DIA)}d</span>`:''}
       <button class="ed" data-ed="resp" title="Responsáveis">${(t.resp||[]).length?`<span class="who">${t.resp.map(id=>avatar(id)).join('')}</span>`:'<span class="who vazio">+ responsável</span>'}</button>
     </div></div>`;
 }
@@ -342,7 +345,7 @@ function desenha(){
   $('#filtro-on').innerHTML=kp?`Mostrando só: <b>${esc(kp.nome)}</b><button id="limpa">limpar</button>`:'';
   // faixa: esperando revisão (inbox do Kaplan)
   const revs=base.filter(t=>t.cat==='rev').sort(ordemFila);
-  $('#faixa').innerHTML=revs.length&&!kp?`<div class="faixa"><h3>Esperando revisão (${revs.length})</h3><div class="rows">${revs.map(t=>`<div>${linha(t)}<div style="margin:-4px 0 4px 23px;font-size:11.5px;color:var(--mut)">entregue por ${esc(nomesCurto(t.donos)||'—')}</div></div>`).join('')}</div></div>`:'';
+  $('#faixa').innerHTML=revs.length&&!kp?`<div class="faixa"><h3>Esperando revisão (${revs.length})</h3><div class="rows">${revs.map(t=>`<div>${linha(t)}<div style="margin:-4px 0 4px 23px;font-size:11.5px;color:var(--mut)">entregue por ${esc(nomesCurto(t.donos.filter(i=>!SUP.has(i)).length?t.donos.filter(i=>!SUP.has(i)):t.donos)||'—')}</div></div>`).join('')}</div></div>`:'';
   // sem responsável
   const semDono=vis.filter(t=>!t.donos.length).sort(ordemFila);
   // pessoas

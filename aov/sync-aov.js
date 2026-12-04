@@ -149,13 +149,12 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
   // pessoas: as da configuração + quem mais aparecer como responsável
   const pessoas = CONFIG.pessoas.map((p) => ({ ...p }));
   const conhecidas = new Set(pessoas.map((p) => p.id));
-  const extra = new Map();
-  for (const t of [...brutasAov, ...brutasEd]) for (const u of t.assignees || []) {
-    if (u.id !== INSTITUTO && !conhecidas.has(u.id)) extra.set(u.id, String(u.username || '').replace(/\s*\|.*$/, '').trim());
-  }
   if (!estado.extras) estado.extras = new Map();
-  for (const [id, nome] of extra) estado.extras.set(id, nome);
-  for (const [id, nome] of estado.extras) pessoas.push({ id, nome, curto: nome.split(' ')[0], papel: 'outro', cor: '#94A3B8' });
+  for (const t of [...brutasAov, ...brutasEd]) for (const u of t.assignees || []) {
+    if (u.id !== INSTITUTO && !conhecidas.has(u.id)) estado.extras.set(u.id, String(u.username || '').replace(/\s*\|.*$/, '').trim());
+  }
+  const emUso = new Set([...estado.tasks.values()].flatMap((x) => x.resp));
+  for (const [id, nome] of estado.extras) if (emUso.has(id)) pessoas.push({ id, nome, curto: nome.split(' ')[0], papel: 'outro', cor: '#94A3B8' });
 
   const usados = new Set([...estado.tasks.values()].map((x) => x.pai).filter(Boolean));
   const pais = {};
