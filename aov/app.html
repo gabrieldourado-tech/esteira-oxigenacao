@@ -15,7 +15,7 @@
   --base:#17191e; --painel:#1f2228; --trilha:#1b1d22; --borda:#2b2f37; --borda2:#3a3f49;
   --tx:#ecebe7; --tx2:#b9bcc4; --mut:#7d828d;
   --agulha:#ff5a4e;
-  --agora:#4c9aff; --rev:#a98bff; --prox:#f2b632; --fila:#5d6470; --ruim:#ff6b5f; --hoje:#f2b632; --ok:#4ccf8a;
+  --agora:#3e63dd; --rev:#f76808; --prox:#f2b632; --fila:#5d6470; --ruim:#ff6b5f; --hoje:#f2b632; --ok:#4ccf8a;
   --cab:236px; --zAgora:300px;
   --f:"Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
@@ -117,16 +117,17 @@ a{color:inherit}
 .mini .av{width:18px;height:18px;font-size:8.5px;margin-left:-4px;box-shadow:0 0 0 2px var(--cbg,#262a33)}
 .mini .av:first-child{margin-left:0}
 .clip.late::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ruim)}
-.clip.k-agora{--cbg:#1d3048;--cbar:var(--agora)}
-.clip.k-rev{--cbg:#2a2348;--cbar:var(--rev)}
-.clip.k-prox{--cbg:#352c12;--cbar:var(--prox);box-shadow:inset 0 0 0 1px rgba(242,182,50,.45)}
-.clip.k-fila{--cbg:#252931;--cbar:var(--fila)}
-.clip.k-bloq{--cbg:#1f2126;--cbar:#3b404a;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 6px,transparent 6px 12px)}
+.clip{--cbar:var(--sc,#5d6470);--cbg:color-mix(in srgb,var(--sc,#5d6470) 24%,#191b20)}
+.clip.k-prox{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.clip.k-prox:hover{box-shadow:inset 0 0 0 1.5px #fff}
+.clip.k-bloq{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 6px,transparent 6px 12px)}
 .clip.k-bloq .t{color:var(--tx2)}
 .clip.velha{opacity:.6}
-.clip .selo{position:absolute;top:7px;right:8px;font-size:10.5px;font-weight:700;color:var(--prox)}
-.clip.k-rev .selo{color:var(--rev)}
+.clip .selo{position:absolute;top:7px;right:8px;font-size:10.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.28);padding:1px 6px;border-radius:4px}
 .clip.mais{width:120px;min-height:76px;place-items:center;justify-content:center;align-items:center;color:var(--tx2);font-weight:600;font-size:13px;--cbg:#1f2228;--cbar:transparent;border:1px dashed var(--borda2)}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;padding:10px 28px 0;color:var(--mut);font-size:12px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{width:10px;height:10px;border-radius:3px}
 .clip.ok-flash{animation:okf 1.1s ease}
 @keyframes okf{0%{box-shadow:inset 0 0 0 2px var(--ok)}100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}}
 .clip.salvando{opacity:.55;pointer-events:none}
@@ -215,6 +216,7 @@ a{color:inherit}
   </div>
 </header>
 <nav class="marcadores" id="marcadores" aria-label="Alertas"></nav>
+<div class="legenda" id="legenda"></div>
 <div class="aviso" id="aviso"></div>
 <main class="mesa" id="mesa">
   <div class="regua"><div>Pessoa</div><div class="r-agora">Agora</div><div class="r-seg">A seguir</div></div>
@@ -268,7 +270,8 @@ function rotuloData(ms){
 // ---------- modelo ----------
 let PES=new Map(), RX={}, SUP=new Set(), EDITORES=new Set(), MAP=new Map(), PAI=new Map();
 function prepara(){
-  PES=new Map(RAW.pessoas.map(p=>[p.id,p]));
+  const CURTO={106140355:'Matheus',75510797:'Lucão',118130433:'Felipe',82065766:'Cleverton',78763278:'Kaplan'};
+  PES=new Map(RAW.pessoas.map(p=>[p.id,CURTO[p.id]?{...p,curto:CURTO[p.id]}:p]));
   SUP=new Set(RAW.supervisores||[]);
   EDITORES=new Set(RAW.pessoas.filter(p=>p.papel==='editor').map(p=>p.id));
   RX={agora:new RegExp(RAW.regras.agora),rev:new RegExp(RAW.regras.revisao),bloq:new RegExp(RAW.regras.bloqueado)};
@@ -328,15 +331,19 @@ const parados=itens=>editores().filter(p=>!itens.some(t=>t.tr.includes(p.id)&&t.
 
 // ---------- desenho ----------
 const FLAG=['','#ff5a4e','#f2b632','#4c9aff','#7d828d'];
+// cor de cada status, igual ao ClickUp da AOV (vale também para as listas do Marketing)
+const COR_STATUS={'nao executar':'#8d8d8d','pendente':'#ffc53d','a fazer':'#ffc53d','to do':'#ffc53d','fazendo':'#3e63dd','standby':'#ab4aba','ajuste':'#0091ff','ajustar':'#0091ff','revisao':'#f76808','programar':'#e5484d'};
+const corStatus=t=>COR_STATUS[semAcento(t.status)]||t.cor||'#5d6470';
+const LEGENDA=[['não executar','#8d8d8d'],['pendente','#ffc53d'],['fazendo','#3e63dd'],['standby','#ab4aba'],['ajuste','#0091ff'],['revisão','#f76808'],['programar','#e5484d']];
 const flag=p=>`<svg class="fl" viewBox="0 0 24 24" fill="${p?FLAG[p]:'none'}" stroke="${p?FLAG[p]:'#5d6470'}" stroke-width="2.2" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>`;
 const avatar=id=>{const p=pessoa(id);return `<span class="av" style="background:${esc(p.cor)}" title="${esc(p.nome)}">${esc(iniciais(p))}</span>`};
 let IDX=0;
 function clip(t,tipo,trilha){
   const d=rotuloData(t.prazo), pai=nomePai(t), outros=(t.resp||[]).filter(id=>id!==trilha);
   const cls=['clip','k-'+tipo]; if(atrasada(t))cls.push('late'); if(parada(t)&&tipo!=='agora'&&tipo!=='rev')cls.push('velha');
-  const selo=tipo==='prox'?'próxima':tipo==='rev'?'revisão':'';
+  const selo=tipo==='prox'?'próxima':'';
   const arrasta=trilha!=='rev';
-  return `<button class="${cls.join(' ')}" style="--i:${IDX++}" data-id="${esc(t.id)}" data-de="${esc(trilha)}" ${arrasta?'draggable="true"':''} title="${esc(t.nome)}${pai?' — '+esc(pai):''}">
+  return `<button class="${cls.join(' ')}" style="--i:${IDX++};--sc:${esc(corStatus(t))}" data-id="${esc(t.id)}" data-de="${esc(trilha)}" ${arrasta?'draggable="true"':''} title="${esc(t.nome)}${pai?' — '+esc(pai):''}">
     ${selo?`<span class="selo">${selo}</span>`:''}
     <span class="t" ${selo?'style="padding-right:56px"':''}>${esc(limpa(t.nome))}</span>
     <span class="c">${esc(pai||t.lista.nome||'')}</span>
@@ -387,12 +394,12 @@ function desenha(){
   for(const p of editores()){
     const meus=(m&&m.pessoas)?(par.some(x=>x.id===p.id)?base.filter(t=>t.tr.includes(p.id)):null):vis.filter(t=>t.tr.includes(p.id));
     if(!meus||(so&&!meus.length&&!(m&&m.pessoas)))continue;
-    out.push(pista({id:p.id,nome:p.nome,papel:PAPEL.editor,cor:p.cor,av:avatar(p.id),itens:meus,editor:true,vazioSeg:'nada liberado para começar'}));
+    out.push(pista({id:p.id,nome:p.curto||p.nome,papel:PAPEL.editor,cor:p.cor,av:avatar(p.id),itens:meus,editor:true,vazioSeg:'nada liberado para começar'}));
   }
   // 3) Kaplan
   if(!(m&&m.pessoas)){
     const k=pessoa(KAPLAN), meus=vis.filter(t=>t.tr.includes(KAPLAN));
-    if(!so||meus.length)out.push(pista({id:KAPLAN,nome:k.nome,papel:PAPEL.copy,cor:k.cor,av:avatar(KAPLAN),itens:meus}));
+    if(!so||meus.length)out.push(pista({id:KAPLAN,nome:k.curto||k.nome,papel:PAPEL.copy,cor:k.cor,av:avatar(KAPLAN),itens:meus}));
     // 4) sem responsável
     const sem=vis.filter(t=>t.tr[0]==='sem');
     if(sem.length)out.push(pista({id:'sem',nome:'Sem responsável',papel:'Arraste para a trilha de alguém',cor:'var(--ruim)',av:'<span class="av" style="background:var(--ruim)">?</span>',itens:sem,cls:'sem',vazioAgora:'—'}));
@@ -419,7 +426,7 @@ function followup(){
     const meus=itens.filter(t=>t.tr.includes(p.id));
     const agora=meus.filter(t=>t.cat==='agora'||t.cat==='rev').sort(ordemFila), fila=meus.filter(t=>t.cat==='fila').sort(ordemFila);
     const late=meus.filter(atrasada).length;
-    out.push('',`*${p.nome}*`);
+    out.push('',`*${p.curto||p.nome}*`);
     if(agora.length)agora.forEach(t=>out.push(`▶ Agora: ${li(t)}`));else out.push('▶ Agora: nada em andamento');
     out.push(fila[0]?`⏭ Próxima: ${li(fila[0])}`:(p.papel==='editor'?'⏭ Próxima: nada liberado':'⏭ Próxima: nada'));
     if(fila.length>1)out.push(`   mais ${fila.length-1} na fila`);
@@ -444,7 +451,7 @@ function abreGaveta(id,redesenho){
   const datas=[['Hoje',iso(h)],['Amanhã',iso(h+1)],['Sexta',iso(h+((5-dow+7)%7||7))],['Segunda',iso(h+((1-dow+7)%7||7))]];
   const lista=[...PES.values()].filter(p=>['editor','copy','lider','infra'].includes(p.papel)||(t.resp||[]).includes(p.id));
   const esp=t.cat==='bloq'?esperaDe(t):[];
-  const corCat={agora:'var(--agora)',rev:'var(--rev)',fila:'var(--fila)',bloq:'#3b404a'};
+  
   $('#gav-pn').innerHTML=`
     <div class="g-top"><h2>${esc(limpa(t.nome))}</h2><button class="bt" id="g-x" aria-label="Fechar">Fechar</button></div>
     <div class="g-sub">${esc(nomePai(t)||'')} ${t.pai?'':''}<br>${esc(t.origem)} › ${esc(t.lista.nome||'')} · <a href="${esc(t.url)}" target="_blank" rel="noopener">abrir no ClickUp</a></div>
@@ -452,8 +459,8 @@ function abreGaveta(id,redesenho){
     <div class="g-bloco"><h3>Status</h3><div class="opcoes">${st.length?st.map(s=>`<button class="op${s.s===t.status?' on':''}" data-campo="status" data-v="${esc(s.s)}"><i style="background:${esc(s.cor)}"></i>${esc(s.s)}</button>`).join(''):'<span class="vazio">Status desta lista ainda não carregados.</span>'}</div></div>
     <div class="g-bloco"><h3>Prioridade</h3><div class="opcoes">${PRI_NOMES.map(([v,n])=>`<button class="op${(t.pri||null)===v?' on':''}" data-campo="pri" data-v="${v}">${flag(v)}${n}</button>`).join('')}</div></div>
     <div class="g-bloco"><h3>Prazo · ${esc(rotuloData(t.prazo).tx)}</h3><div class="g-data">${datas.map(([n,v])=>`<button class="op${t.prazo!=null&&partes(t.prazo)===v?' on':''}" data-campo="prazo" data-v="${v}">${n}</button>`).join('')}<input type="date" id="g-dt" value="${t.prazo!=null?partes(t.prazo):''}" aria-label="Escolher data">${t.prazo!=null?'<button class="op" data-campo="prazo" data-v="">Tirar data</button>':''}</div></div>
-    <div class="g-bloco"><h3>Responsáveis</h3><div class="pessoas">${lista.map(p=>`<button class="op${(t.resp||[]).includes(p.id)?' on':''}" data-campo="resp" data-v="${p.id}">${avatar(p.id)}${esc(p.nome)}</button>`).join('')}</div></div>
-    ${etapas.length>1?`<div class="g-bloco"><h3>Etapas em aberto desta demanda</h3><div class="etapas">${etapas.map(x=>`<button class="etapa${x.id===id?' eu':''}" data-etapa="${esc(x.id)}" style="--pc:${corCat[x.cat]}"><b>${esc(limpa(x.nome))}</b><span>${esc(nomeDono(x))} · ${esc(x.status)} · ${esc(rotuloData(x.prazo).tx)}</span></button>`).join('')}</div></div>`:''}`;
+    <div class="g-bloco"><h3>Responsáveis</h3><div class="pessoas">${lista.map(p=>`<button class="op${(t.resp||[]).includes(p.id)?' on':''}" data-campo="resp" data-v="${p.id}">${avatar(p.id)}${esc(p.curto||p.nome)}</button>`).join('')}</div></div>
+    ${etapas.length>1?`<div class="g-bloco"><h3>Etapas em aberto desta demanda</h3><div class="etapas">${etapas.map(x=>`<button class="etapa${x.id===id?' eu':''}" data-etapa="${esc(x.id)}" style="--pc:${esc(corStatus(x))}"><b>${esc(limpa(x.nome))}</b><span>${esc(nomeDono(x))} · ${esc(x.status)} · ${esc(rotuloData(x.prazo).tx)}</span></button>`).join('')}</div></div>`:''}`;
   const g=$('#gav'); g.classList.add('on'); g.setAttribute('aria-hidden','false');
   $('#g-x').onclick=fechaGaveta;
   $('#g-dt').onchange=e=>{if(e.target.value)edita(id,'prazo',e.target.value)};
@@ -573,6 +580,7 @@ async function carrega(forca){
 $('#sync').onclick=async()=>{const b=$('#sync');b.classList.add('gira');await carrega(true);b.classList.remove('gira');toast('Atualizado')};
 setInterval(()=>{if(!document.hidden)carrega()},60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega()});
+$('#legenda').innerHTML=LEGENDA.map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
 relogio();
 if(window.__DADOS__){RAW=window.__DADOS__;desenha();relogio()}else carrega();
 </script>
