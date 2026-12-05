@@ -76,6 +76,7 @@ a{color:inherit}
 .pista.rev .z-seg{grid-column:2 / 4;padding-left:14px}
 .pista.rev{z-index:6;background:var(--base)}
 .pista.rev .cab{background:linear-gradient(90deg,rgba(169,139,255,.14),transparent)}
+.pista.convidado .cab{background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 8px,transparent 8px 16px),var(--painel)}
 .pista.sem .cab{background:linear-gradient(90deg,rgba(255,107,95,.14),transparent)}
 .cab{display:flex;gap:12px;align-items:flex-start;padding:14px 14px 12px 22px;border-right:1px solid var(--borda);background:var(--painel);position:relative}
 .cab::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cor,#555)}
@@ -261,6 +262,7 @@ a{color:inherit}
 <div class="modal" id="m-aj"><div class="box"><h2>Como o painel decide cada coisa</h2><ul>
   <li><b>O que entra:</b> tudo em aberto na pasta Squad AOV, com os mesmos filtros da view AOV Daily, e as tasks dos editores de AOV em qualquer lugar do ClickUp, inclusive no Marketing.</li>
   <li><b>Agora</b> (à esquerda da agulha): status fazendo, ajuste ou revisão. <b>Próxima</b> (clipe dourado): a primeira task liberada, por prioridade e depois prazo. <b>Clipes listrados:</b> status "não executar", esperando a etapa anterior.</li>
+  <li><b>Editor de fora do time:</b> quando alguém de outro time (ex.: Nutrição) pega uma edição da AOV, ganha uma trilha só com as tasks AOV dele. Ela some quando não houver mais edição AOV aberta.</li>
   <li><b>Trilha do Kaplan:</b> as tasks dele e as do Luizão que ainda não têm editor. Quando a task tem editor, ela aparece só na trilha do editor.</li>
   <li><b>Sua revisão:</b> tudo que está em revisão, esperando o Kaplan.</li>
   <li><b>Faixa vermelha no pé do clipe:</b> atrasada. <b>Clipe apagado:</b> ninguém mexe há mais de 15 dias.</li>
@@ -297,7 +299,8 @@ function rotuloData(ms){
 }
 
 // ---------- modelo ----------
-let PES=new Map(), RX={}, SUP=new Set(), EDITORES=new Set(), MAP=new Map(), PAI=new Map();
+let PES=new Map(), RX={}, SUP=new Set(), EDITORES=new Set(), CONVIDADOS=new Set(), MAP=new Map(), PAI=new Map();
+const RX_EDICAO=/edi[cç][aã]o|editar|entrega da vsl/i;
 function prepara(){
   const CURTO={106140355:'Matheus',75510797:'Lucão',118130433:'Felipe',82065766:'Cleverton',78763278:'Kaplan'};
   PES=new Map(RAW.pessoas.map(p=>[p.id,CURTO[p.id]?{...p,curto:CURTO[p.id]}:p]));
@@ -312,7 +315,7 @@ function categoria(t){const s=semAcento(t.status);if(RX.bloq.test(s))return'bloq
 // em que trilha a task aparece
 function trilhasDe(t){
   const r=t.resp||[];
-  const eds=r.filter(id=>EDITORES.has(id));
+  const eds=r.filter(id=>EDITORES.has(id)||CONVIDADOS.has(id));
   if(eds.length)return eds;
   if(r.includes(KAPLAN)||r.some(id=>pessoa(id).papel==='lider'))return[KAPLAN];
   if(!r.length)return['sem'];
@@ -323,6 +326,9 @@ function modelo(){
   const todas=RAW.tasks.map(t=>{const o=OVR.get(t.id);return o?{...t,...o.campos}:t});
   MAP=new Map(todas.map(t=>[t.id,t])); PAI=new Map();
   for(const t of todas)if(t.pai){if(!PAI.has(t.pai))PAI.set(t.pai,[]);PAI.get(t.pai).push(t)}
+  // editor de fora do time AOV (ex.: Nutrição) com edição aberta na AOV ganha trilha própria, só com as tasks AOV dele
+  CONVIDADOS=new Set();
+  for(const t of todas)if(!t.container&&RX_EDICAO.test(t.nome))for(const id of t.resp||[])if(pessoa(id).papel==='externo')CONVIDADOS.add(id);
   return todas.filter(t=>!t.container).map(t=>({...t,cat:categoria(t),tr:trilhasDe(t)}));
 }
 const nomePai=t=>{const p=t.pai&&(MAP.get(t.pai)||RAW.pais[t.pai]);return p?limpa(p.nome):''};
@@ -425,6 +431,13 @@ function desenha(){
     if(!meus||(so&&!meus.length&&!(m&&m.pessoas)))continue;
     out.push(pista({id:p.id,nome:p.curto||p.nome,papel:PAPEL.editor,cor:p.cor,av:avatar(p.id),itens:meus,editor:true,vazioSeg:'nada liberado para começar'}));
   }
+  // 2b) editores de fora do time AOV
+  for(const id of CONVIDADOS){
+    const p=pessoa(id);
+    const meus=(m&&m.pessoas)?null:vis.filter(t=>t.tr.includes(id));
+    if(!meus||(so&&!meus.length))continue;
+    out.push(pista({id,nome:p.curto||p.nome,papel:'Editor de fora do time AOV',cor:'#8b93a1',av:avatar(id),itens:meus,cls:'convidado',vazioSeg:'nada liberado'}));
+  }
   // 3) Kaplan
   if(!(m&&m.pessoas)){
     const k=pessoa(KAPLAN), meus=vis.filter(t=>t.tr.includes(KAPLAN));
@@ -448,12 +461,12 @@ function desenha(){
 // ---------- o time agora ----------
 function timeAgora(){
   prepara(); const itens=filtraBase(modelo());
-  const pessoas=[...editores(),pessoa(KAPLAN)];
+  const pessoas=[...editores(),...[...CONVIDADOS].map(pessoa),pessoa(KAPLAN)];
   const linha=(t,q,agora)=>{const d=rotuloData(t.prazo);return `<button class="lin" data-abrir="${esc(t.id)}"><span class="q${agora?' agora':''}">${q}</span><span class="o"><b><i style="background:${esc(corStatus(t))}"></i><span class="nmt">${esc(limpa(t.nome))}</span><em class="${d.cls}">${esc(d.tx)}</em></b><span>${esc(nomePai(t)||t.lista.nome||'')}${t.origem==='Marketing'?' (Marketing)':''}</span></span></button>`};
   const nada=(q,txt,ruim)=>`<div class="lin nada${ruim?' ruim':''}"><span class="q">${q}</span><span class="o"><b>${txt}</b></span></div>`;
   let trabalhando=0, parados=0;
   const blocos=pessoas.map((p,i)=>{
-    const meus=itens.filter(t=>t.tr.includes(p.id)), ed=p.papel==='editor';
+    const meus=itens.filter(t=>t.tr.includes(p.id)), ed=p.papel==='editor', conv=CONVIDADOS.has(p.id);
     const agora=meus.filter(t=>t.cat==='agora'||t.cat==='rev').sort((a,b)=>(a.cat==='rev')-(b.cat==='rev')||ordemFila(a,b));
     const fila=meus.filter(t=>t.cat==='fila').sort(ordemFila), late=meus.filter(atrasada).length, esp=meus.filter(t=>t.cat==='bloq').length;
     if(ed&&agora.some(t=>t.cat==='agora'))trabalhando++;
@@ -462,7 +475,7 @@ function timeAgora(){
     const ag=agora.slice(0,2).map((t,j)=>linha(t,j?'':(t.cat==='rev'?'Entregou':'Agora'),true)).join('')||nada('Agora','Nada em andamento',ed);
     const dep=fila[0]?linha(fila[0],'Depois',false):nada('Depois',ed?'Nada liberado para começar':'Nada liberado',ed);
     const rod=[agora.length>2?`mais ${agora.length-2} em andamento`:'',fila.length>1?`mais ${fila.length-1} na fila`:'',esp?`${esp} esperando etapa anterior`:''].filter(Boolean).join(', ');
-    return `<section class="tp" style="--cor:${esc(p.cor)};--i:${i}"><div class="tp-h">${avatar(p.id)}<span class="nm">${esc(p.curto||p.nome)}</span>${sinal}</div>${ag}${dep}${rod?`<div class="tp-rod">${rod[0].toUpperCase()+rod.slice(1)}</div>`:''}</section>`;
+    return `<section class="tp" style="--cor:${esc(p.cor)};--i:${i}"><div class="tp-h">${avatar(p.id)}<span class="nm">${esc(p.curto||p.nome)}</span>${conv?'<span class="sinal" style="background:rgba(255,255,255,.07);color:var(--tx2)">de fora do time</span>':''}${sinal}</div>${ag}${dep}${rod?`<div class="tp-rod">${rod[0].toUpperCase()+rod.slice(1)}</div>`:''}</section>`;
   });
   const revs=itens.filter(t=>t.cat==='rev').length, sem=itens.filter(t=>t.tr[0]==='sem').length, total=editores().length;
   const frases=[`<b>${trabalhando} de ${total} editores</b> com a mão na massa agora.`];
