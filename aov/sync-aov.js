@@ -1,9 +1,7 @@
 // Central AOV (painel do Kaplan) — coleta no ClickUp tudo o que está em aberto:
 //  A) a pasta Squad AOV inteira (tasks e subtasks), com os mesmos filtros da view "AOV Daily"
 //     (sem standby/feito/cancelado e sem Segmentação "Implementação" e "Follow-up");
-//  B) as tasks dos editores de AOV em qualquer lugar do ClickUp (inclusive o espaço Marketing);
-//  C) no espaço Marketing, as tasks em que o Kaplan ou o Luizão estão como responsáveis (é trabalho da AOV,
-//     mesmo quando quem edita é um editor de Nutrição).
+//  B) as tasks dos editores de AOV em qualquer lugar do ClickUp (inclusive o espaço Marketing).
 // Uso direto: `node aov/sync-aov.js` grava aov/data.json (cópia de reserva no site).
 // O robô ao vivo (live-aov.js) usa a função rodada() a cada minuto.
 const fs = require('fs');
@@ -14,7 +12,6 @@ const DIR = __dirname;
 const CONFIG = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8'));
 const CAMPO_SEG = '7b4ffd6c-5484-4ecb-a389-1306c2b1cb60';
 const INSTITUTO = CONFIG.instituto;
-const MARKETING = Object.keys(CONFIG.espacos).find((k) => CONFIG.espacos[k] === 'Marketing');
 
 let ultima = 0;
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -80,8 +77,7 @@ function normaliza(t) {
   const naAov = t.folder && String(t.folder.id) === CONFIG.pasta_aov;
   const resp = (t.assignees || []).map((u) => u.id).filter((id) => id !== INSTITUTO);
   const temEditor = resp.some((id) => editores.includes(id));
-  const mktAov = origemDe(t) === 'Marketing' && resp.some((id) => CONFIG.supervisores.includes(id));
-  if (!naAov && !temEditor && !mktAov) return null; // fora da pasta AOV: task de editor AOV ou do Marketing com Kaplan/Luizão
+  if (!naAov && !temEditor) return null; // fora da pasta AOV só entra task de editor
   if (segIds(t).some((id) => CONFIG.segmentacao_fora.includes(id))) return null;
   const soInstituto = (t.assignees || []).length > 0 && resp.length === 0;
   const espera = (t.dependencies || []).filter((d) => d.task_id === t.id && d.depends_on).map((d) => d.depends_on);
@@ -119,14 +115,13 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
     : { include_closed: 'false', subtasks: 'true' };
   const brutasAov = await tarefasTime(qs({ ...base, list_ids: estado.listasAov }));
   const brutasEd = await tarefasTime(qs({ ...base, assignees: editores }));
-  const brutasMkt = await tarefasTime(qs({ ...base, assignees: CONFIG.supervisores, space_ids: [MARKETING] }));
 
   if (!incremental || !estado.tasks) { estado.tasks = new Map(); }
   if (!estado.nomes) estado.nomes = new Map();
   if (!estado.status) estado.status = new Map();
   let alteradas = 0;
   const vistas = new Set();
-  for (const t of [...brutasAov, ...brutasEd, ...brutasMkt]) {
+  for (const t of [...brutasAov, ...brutasEd]) {
     if (vistas.has(t.id)) continue; vistas.add(t.id);
     estado.nomes.set(t.id, { nome: t.name || '', url: t.url, pai: t.parent || null });
     const r = normaliza(t);
@@ -155,11 +150,11 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
   const pessoas = CONFIG.pessoas.map((p) => ({ ...p }));
   const conhecidas = new Set(pessoas.map((p) => p.id));
   if (!estado.extras) estado.extras = new Map();
-  for (const t of [...brutasAov, ...brutasEd, ...brutasMkt]) for (const u of t.assignees || []) {
+  for (const t of [...brutasAov, ...brutasEd]) for (const u of t.assignees || []) {
     if (u.id !== INSTITUTO && !conhecidas.has(u.id)) estado.extras.set(u.id, String(u.username || '').replace(/\s*\|.*$/, '').trim());
   }
   const emUso = new Set([...estado.tasks.values()].flatMap((x) => x.resp));
-  for (const [id, nome] of estado.extras) if (emUso.has(id)) pessoas.push({ id, nome, curto: nome.split(' ')[0], papel: 'externo', cor: '#94A3B8' });
+  for (const [id, nome] of estado.extras) if (emUso.has(id)) pessoas.push({ id, nome, curto: nome.split(' ')[0], papel: 'outro', cor: '#94A3B8' });
 
   const usados = new Set([...estado.tasks.values()].map((x) => x.pai).filter(Boolean));
   const pais = {};
