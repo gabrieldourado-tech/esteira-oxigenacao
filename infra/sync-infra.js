@@ -136,10 +136,29 @@ async function rodada(estado = {}, opts = {}) {
   const qsA = IDS.map((id) => `assignees[]=${id}`).join('&');
   const filtro = incremental ? `&date_updated_gt=${Math.floor(opts.desde)}` : '';
   const vistas = new Map();
-  for (let page = 0; page < 150; page++) {
-    const res = await api(`/team/${TEAM}/task?${qsA}&include_closed=true&subtasks=true&order_by=updated&page=${page}${filtro}`);
-    for (const t of res.tasks || []) vistas.set(t.id, t);
-    if (res.last_page !== false || !(res.tasks || []).length) break;
+  // O ClickUp passou a cortar a consulta em 300 tasks (3 páginas), mesmo havendo mais.
+  // Por isso a busca completa vai em fatias de tempo (data de atualização); fatia que enche é dividida ao meio.
+  const pagina = async (extra) => {
+    let n = 0;
+    for (let page = 0; page < 150; page++) {
+      const res = await api(`/team/${TEAM}/task?${qsA}&include_closed=true&subtasks=true&order_by=updated&page=${page}${extra}`);
+      const arr = res.tasks || []; n += arr.length;
+      for (const t of arr) vistas.set(t.id, t);
+      if (res.last_page !== false || !arr.length) break;
+    }
+    return n;
+  };
+  const fatia = async (gt, lt, prof = 0) => {
+    const n = await pagina(`&date_updated_gt=${Math.floor(gt)}&date_updated_lt=${Math.floor(lt)}`);
+    if (n >= 100 && n % 100 === 0 && lt - gt > 2 * 3600e3 && prof < 10) { // página cheia: pode ter cortado, divide
+      const meio = (gt + lt) / 2;
+      await fatia(gt, meio, prof + 1); await fatia(meio, lt, prof + 1);
+    }
+  };
+  if (incremental) await pagina(filtro);
+  else {
+    const fimJ = Date.now() + 60e3, iniJ = Date.now() - JANELA_DADOS_DIAS * 864e5, passo = 14 * 864e5;
+    for (let lt = fimJ; lt > iniJ; lt -= passo) await fatia(Math.max(iniJ, lt - passo), lt);
   }
   if (incremental) for (const [id, t] of vistas) estado.brutas.set(id, t);
   else estado.brutas = vistas;
@@ -262,6 +281,17 @@ async function rodada(estado = {}, opts = {}) {
         if (h >= 0) lead_edicao_h = h; else antes_da_edicao = true; // infra entregue antes da edição terminar
       }
     }
+    // edição → implementação: até a task ir para "revisão" (ou até o feito, se não passou por revisão)
+    // revisão: tempo que a task ficou no status "revisão" (até ser concluída ou voltar para ajuste)
+    const histRev = hist.filter((h) => /revis/.test(h.s) && h.desde).map((h) => h.desde);
+    const rev_em = histRev.length ? Math.max(...histRev) : null;
+    const minRev = Object.entries(tempos).filter(([k]) => /revis/.test(k)).reduce((a, [, v]) => a + v, 0);
+    let lead_impl_h = null;
+    if (edicao_fim && feita(t)) {
+      const fimImpl = rev_em || fim(t);
+      if (fimImpl) { const h = Math.round(((fimImpl - edicao_fim) / 36e5) * 10) / 10; if (h >= 0) lead_impl_h = h; }
+    }
+    const rev_h = feita(t) && minRev > 0 ? Math.round((minRev / 60) * 10) / 10 : null;
     const lista = t.list && t.list.name;
     const pasta = t.folder && t.folder.name;
     const espaco = t.space && t.space.id;
@@ -281,7 +311,7 @@ async function rodada(estado = {}, opts = {}) {
       ajustes: voltou ? comsAj.map((x) => ({ data: x.data, autor: x.autor, texto: x.texto, motivos: x.motivos })) : [],
       ajuste_em,
       n_comentarios: (c.coms || []).length,
-      edicao_fim, lead_edicao_h, tem_edicao, antes_da_edicao,
+      edicao_fim, lead_edicao_h, tem_edicao, antes_da_edicao, rev_em, lead_impl_h, rev_h,
     }));
   }
 
