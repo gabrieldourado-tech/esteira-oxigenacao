@@ -3,6 +3,7 @@ name: Central AOV ao vivo (1 em 1 minuto)
 # Painel do Kaplan. O robô fica ligado das 6h à meia-noite (Fortaleza) relendo o ClickUp a cada minuto
 # e publicando no branch "dados-aov". O GitHub encerra cada turno em 6h; no fim ele se religa.
 # O agendamento de hora em hora é só uma rede de segurança caso ele pare.
+# De madrugada o turno fica esperando até as 6h (o agendamento do GitHub falha de manhã).
 on:
   schedule:
     - cron: '41 * * * *'
@@ -33,8 +34,6 @@ jobs:
           DURACAO_MIN: '340'
       - name: Religar o robô para o próximo turno
         if: always()
-        run: |
-          H=$(TZ=America/Fortaleza date +%-H)
-          if [ "$H" -ge 6 ]; then gh workflow run aov-ao-vivo.yml --ref main; else echo "Fora do horário, o agendamento religa às 6h"; fi
+        run: gh workflow run aov-ao-vivo.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
