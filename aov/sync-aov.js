@@ -11,6 +11,7 @@ const TEAM = '3076960';
 const DIR = __dirname;
 const CONFIG = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8'));
 const CAMPO_SEG = '7b4ffd6c-5484-4ecb-a389-1306c2b1cb60';
+const CAMPO_PRODUTO = '566f3dee-b212-4274-8c34-e21044d34445';
 const INSTITUTO = CONFIG.instituto;
 
 let ultima = 0;
@@ -58,6 +59,15 @@ function segNome(t) {
   const v = c.value[0]; const o = ops.find((x) => x.id === ((v && v.id) || v));
   return o ? (o.label || o.name) : null;
 }
+// nome do produto (campo 🍯 Produto, dropdown); null se vazio
+function produtoNome(t) {
+  const c = (t.custom_fields || []).find((x) => x.id === CAMPO_PRODUTO);
+  if (!c || c.value == null || c.value === '') return null;
+  const ops = (c.type_config && c.type_config.options) || [];
+  const v = c.value;
+  const o = ops.find((x) => x.id === v) || ops.find((x) => String(x.orderindex) === String(v));
+  return o ? String(o.name || o.label || '').trim() || null : null;
+}
 // a task ainda está em aberto para o painel?
 function aberta(t) {
   const tipo = (t.status && t.status.type) || '';
@@ -101,6 +111,7 @@ function normaliza(t) {
     container: soInstituto, // task mãe do "Instituto Experience": só dá nome às subtasks
     espera,
     seg: segNome(t),
+    produto: produtoNome(t),
   };
 }
 
@@ -123,7 +134,7 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
   const vistas = new Set();
   for (const t of [...brutasAov, ...brutasEd]) {
     if (vistas.has(t.id)) continue; vistas.add(t.id);
-    estado.nomes.set(t.id, { nome: t.name || '', url: t.url, pai: t.parent || null });
+    estado.nomes.set(t.id, { nome: t.name || '', url: t.url, pai: t.parent || null, produto: produtoNome(t) });
     const r = normaliza(t);
     const antes = estado.tasks.get(t.id);
     if (r) { if (!antes || JSON.stringify(antes) !== JSON.stringify(r)) { estado.tasks.set(t.id, r); alteradas++; } }
@@ -133,8 +144,8 @@ async function rodada(estado, { incremental = false, desde = 0 } = {}) {
   // nome das tasks mãe que não vieram na busca (Marketing ou mães já concluídas)
   const faltam = [...new Set([...estado.tasks.values()].map((x) => x.pai).filter((id) => id && !estado.nomes.has(id)))].slice(0, 40);
   for (const id of faltam) {
-    try { const t = await api(`/task/${id}`); estado.nomes.set(id, { nome: t.name || '', url: t.url, pai: t.parent || null }); }
-    catch (e) { estado.nomes.set(id, { nome: '', url: `https://app.clickup.com/t/${id}`, pai: null }); }
+    try { const t = await api(`/task/${id}`); estado.nomes.set(id, { nome: t.name || '', url: t.url, pai: t.parent || null, produto: produtoNome(t) }); }
+    catch (e) { estado.nomes.set(id, { nome: '', url: `https://app.clickup.com/t/${id}`, pai: null, produto: null }); }
   }
   // status de cada lista (para o Kaplan trocar o status pelo painel)
   if (!incremental) estado.status = new Map();

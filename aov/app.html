@@ -102,6 +102,8 @@ a{color:inherit}
 .clip:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transform:translateY(-1px)}
 .clip[draggable=true]{cursor:grab}
 .clip.arrastando{opacity:.4}
+.clip .prod{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;font-stretch:90%;color:var(--tx);opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.clip .prod i{width:6px;height:6px;border-radius:50%;background:var(--cbar);flex:none}
 .clip .t{font-weight:700;font-size:13.5px;font-stretch:84%;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .clip .c{font-size:11.8px;color:var(--tx2);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clip .p{margin-top:auto;padding-top:5px;display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--tx2)}
@@ -215,6 +217,7 @@ a{color:inherit}
 .lin .o b{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:700;font-stretch:88%;line-height:1.25}
 .lin .o b i{width:9px;height:9px;border-radius:50%;flex:none}
 .lin .o span{display:block;color:var(--tx2);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lin .o > span em.pr{font-style:normal;font-weight:700;color:var(--tx)}
 .lin .o b .nmt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;color:var(--tx);font-size:14.5px;margin:0}
 .lin .o b em{font-style:normal;font-weight:600;font-size:12px;color:var(--tx2);white-space:nowrap;flex:none}
 .lin .o b em.late{color:#ff8a80}.lin .o b em.hoje{color:#f5cd6b}.lin .o b em.nada{color:var(--mut);font-weight:400}
@@ -325,6 +328,7 @@ function modelo(){
   for(const t of todas)if(t.pai){if(!PAI.has(t.pai))PAI.set(t.pai,[]);PAI.get(t.pai).push(t)}
   return todas.filter(t=>!t.container).map(t=>({...t,cat:categoria(t),tr:trilhasDe(t)}));
 }
+const produtoDe=t=>{let x=t,n=0;while(x&&n<4){if(x.produto)return x.produto;x=x.pai&&(MAP.get(x.pai)||RAW.pais[x.pai]);n++}return ''};
 const nomePai=t=>{const p=t.pai&&(MAP.get(t.pai)||RAW.pais[t.pai]);return p?limpa(p.nome):''};
 const parada=t=>(t.atualizado||0)<Date.now()-15*DIA;
 const atrasada=t=>t.prazo!=null&&diaN(t.prazo)<hojeN();
@@ -351,7 +355,7 @@ function filtraBase(itens){
   const q=semAcento(F.q);
   return itens.filter(t=>{
     if(F.org!=='tudo'&&t.origem!==F.org)return false;
-    if(q){const h=semAcento(t.nome+' '+nomePai(t)+' '+(t.lista&&t.lista.nome)+' '+(t.seg||'')+' '+(t.resp||[]).map(id=>pessoa(id).nome).join(' '));if(!h.includes(q))return false}
+    if(q){const h=semAcento(t.nome+' '+produtoDe(t)+' '+nomePai(t)+' '+(t.lista&&t.lista.nome)+' '+(t.seg||'')+' '+(t.resp||[]).map(id=>pessoa(id).nome).join(' '));if(!h.includes(q))return false}
     return true;
   });
 }
@@ -374,7 +378,7 @@ function clip(t,tipo,trilha){
   const arrasta=trilha!=='rev';
   return `<button class="${cls.join(' ')}" style="--i:${IDX++};--sc:${esc(corStatus(t))}" data-id="${esc(t.id)}" data-de="${esc(trilha)}" ${arrasta?'draggable="true"':''} title="${esc(t.nome)}${pai?' — '+esc(pai):''}">
     ${selo?`<span class="selo">${selo}</span>`:''}
-    <span class="t" ${selo?'style="padding-right:56px"':''}>${esc(limpa(t.nome))}</span>
+    ${produtoDe(t)?`<span class="prod" ${selo?'style="padding-right:62px"':''}><i></i>${esc(produtoDe(t))}</span>`:''}<span class="t" ${selo&&!produtoDe(t)?'style="padding-right:56px"':''}>${esc(limpa(t.nome))}</span>
     <span class="c">${esc(pai||t.lista.nome||'')}</span>
     <span class="p">${flag(t.pri)}<span class="dt ${d.cls}">${esc(d.tx)}</span>${tipo==='bloq'?'':parada(t)?`<span class="vel">parada há ${Math.floor((Date.now()-t.atualizado)/DIA)}d</span>`:''}<span class="sp"></span>${t.origem==='Marketing'?'<span class="org">Marketing</span>':''}${outros.length?`<span class="mini">${outros.slice(0,3).map(avatar).join('')}</span>`:''}</span>
   </button>`;
@@ -449,7 +453,7 @@ function desenha(){
 function timeAgora(){
   prepara(); const itens=filtraBase(modelo());
   const pessoas=[...editores(),pessoa(KAPLAN)];
-  const linha=(t,q,agora)=>{const d=rotuloData(t.prazo);return `<button class="lin" data-abrir="${esc(t.id)}"><span class="q${agora?' agora':''}">${q}</span><span class="o"><b><i style="background:${esc(corStatus(t))}"></i><span class="nmt">${esc(limpa(t.nome))}</span><em class="${d.cls}">${esc(d.tx)}</em></b><span>${esc(nomePai(t)||t.lista.nome||'')}${t.origem==='Marketing'?' (Marketing)':''}</span></span></button>`};
+  const linha=(t,q,agora)=>{const d=rotuloData(t.prazo);return `<button class="lin" data-abrir="${esc(t.id)}"><span class="q${agora?' agora':''}">${q}</span><span class="o"><b><i style="background:${esc(corStatus(t))}"></i><span class="nmt">${esc(limpa(t.nome))}</span><em class="${d.cls}">${esc(d.tx)}</em></b><span>${produtoDe(t)?`<em class="pr">${esc(produtoDe(t))}</em> · `:''}${esc(nomePai(t)||t.lista.nome||'')}${t.origem==='Marketing'?' (Marketing)':''}</span></span></button>`};
   const nada=(q,txt,ruim)=>`<div class="lin nada${ruim?' ruim':''}"><span class="q">${q}</span><span class="o"><b>${txt}</b></span></div>`;
   let trabalhando=0, parados=0;
   const blocos=pessoas.map((p,i)=>{
@@ -490,7 +494,7 @@ function abreGaveta(id,redesenho){
   
   $('#gav-pn').innerHTML=`
     <div class="g-top"><h2>${esc(limpa(t.nome))}</h2><button class="bt" id="g-x" aria-label="Fechar">Fechar</button></div>
-    <div class="g-sub">${esc(nomePai(t)||'')} ${t.pai?'':''}<br>${esc(t.origem)} › ${esc(t.lista.nome||'')} · <a href="${esc(t.url)}" target="_blank" rel="noopener">abrir no ClickUp</a></div>
+    <div class="g-sub">${produtoDe(t)?`<b style="color:var(--tx)">${esc(produtoDe(t))}</b> · `:''}${esc(nomePai(t)||'')}<br>${esc(t.origem)} › ${esc(t.lista.nome||'')} · <a href="${esc(t.url)}" target="_blank" rel="noopener">abrir no ClickUp</a></div>
     ${esp.length?`<div class="g-sub" style="color:#e2c27a">Esperando ${esc(esp.map(x=>nomeDono(x)+' terminar '+limpa(x.nome)+' ('+x.status+')').join(' e '))}</div>`:''}
     <div class="g-bloco"><h3>Status</h3><div class="opcoes">${st.length?st.map(s=>`<button class="op${s.s===t.status?' on':''}" data-campo="status" data-v="${esc(s.s)}"><i style="background:${esc(s.cor)}"></i>${esc(s.s)}</button>`).join(''):'<span class="vazio">Status desta lista ainda não carregados.</span>'}</div></div>
     <div class="g-bloco"><h3>Prioridade</h3><div class="opcoes">${PRI_NOMES.map(([v,n])=>`<button class="op${(t.pri||null)===v?' on':''}" data-campo="pri" data-v="${v}">${flag(v)}${n}</button>`).join('')}</div></div>
