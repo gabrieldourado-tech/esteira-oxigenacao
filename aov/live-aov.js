@@ -29,8 +29,19 @@ function publica() {
   sh(`git push -q -f origin ${commit}:refs/heads/dados-aov`);
 }
 
+// Se o turno começar de madrugada, o robô espera até as 6h em vez de sair
+// (o agendamento do GitHub é instável de manhã e às vezes não religa o robô).
+const msAte6 = () => { const a = new Date(); const alvo = new Date(a); alvo.setUTCHours(9, 0, 0, 0); if (alvo <= a) alvo.setUTCDate(alvo.getUTCDate() + 1); return alvo - a; };
+
 (async () => {
   if (!process.env.CLICKUP_TOKEN) throw new Error('Falta CLICKUP_TOKEN');
+  const T0 = Date.now(); // o limite do turno conta desde o início do job, inclusive a espera
+  if (!noHorario()) {
+    const espera = Math.min(msAte6(), DURACAO - 5 * MIN);
+    console.log(`Fora do horário: esperando ${Math.round(espera / MIN)} min até as 6h.`);
+    await new Promise((r) => setTimeout(r, espera));
+    if (!noHorario()) { console.log('Ainda antes das 6h: o próximo turno continua esperando.'); return; }
+  }
   const inicio = Date.now(); const estado = {};
   let ultimaFull = 0, ultimaBusca = 0, falhas = 0, rodadas = 0;
   do {
@@ -48,6 +59,6 @@ function publica() {
     }
     const espera = MIN - (Date.now() - t);
     if (espera > 0) await new Promise((r) => setTimeout(r, espera));
-  } while (Date.now() - inicio < DURACAO && noHorario());
+  } while (Date.now() - T0 < DURACAO && noHorario());
   console.log(`Fim do turno do robô da Central AOV: ${rodadas} rodadas.`);
 })().catch((e) => { console.error(e.stack || e.message); process.exit(1); });
