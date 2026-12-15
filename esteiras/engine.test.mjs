@@ -137,6 +137,24 @@ test('Link do ClickUp errado no CRM (aponta demanda de outro tipo) não casa e v
   assert.deepEqual(o.rows.find((x) => x.key === 'MT487-MMH-VT-VSL10-L1-ML1-CL1').chips, []);
 });
 
+test('Nomenclatura: e-mails diferentes com mesmo nome = mesma pessoa; nicho Rejuvenation = Skin; produto "(caps)"', () => {
+  const t2 = tasks.map((x) => x.id === 'C1' ? { ...x, fields: { ...x.fields, nicho: 'Rejuvenation', produto: 'Alkapic', copywriter: [{ name: 'Vinícius Rosendo', email: 'pessoal@gmail.com' }] } } : x);
+  const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, niche: 'Skin', product: 'AlkaPic (caps)', copywriter: { name: 'Vinicius Rosendo', email: 'vinicius@empresa.com' } } : x);
+  const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
+  assert.ok(!r.chips.some((c) => /^(Nicho|Produto|Copywriter)/.test(c.text)), JSON.stringify(r.chips));
+});
+
+test('Track sem "MTnnn" no ClickUp casa com o do CRM; CRM antigo sem par vira legado', () => {
+  const t2 = [...tasks, { id: 'Z1', listId: '901329213413', name: 'Sugar Reset [SRT-BD-VSL1-L12-CL1]', url: 'u', parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: Date.parse('2026-10-01'), assignees: [], fields: { tracking: 'SRT-BD-VSL1-L12-CL1', segmentacao: ['Lead'], afiliados: [], copywriter: [] } }];
+  const crm2 = [...crm,
+    { id: 'z1', type: 'lead', esteira: 'lead', track_id: 'MT411-SRT-BD-VSL1-L12-CL1', status: 'Enviado', created_at: '2026-10-01T00:00:00Z' },
+    { id: 'z2', type: 'lead', esteira: 'lead', track_id: 'MT100-OLD-X', status: 'Validado', created_at: '2026-01-01T00:00:00Z' }];
+  const o = reconcile({ tasks: t2, crm: crm2 });
+  assert.ok(o.rows.find((r) => r.key === 'SRT-BD-VSL1-L12-CL1').crm);
+  assert.ok(!o.rows.some((r) => r.key === 'MT100-OLD-X'));
+  assert.ok(o.ignored.some((i) => i.task.id === 'z2'));
+});
+
 test('driveId extrai o mesmo ID de formatos diferentes', () => {
   assert.equal(driveId('https://drive.google.com/file/d/1cfHtoWv8ox6_MSaX/view'), driveId('https://drive.google.com/open?id=1cfHtoWv8ox6_MSaX'));
 });

@@ -7,7 +7,7 @@
 
 import {
   ESTEIRAS, DEMANDAS, DEMANDA_EM_PRODUCAO, ESTEIRA_PRONTO, ESTEIRA_ENVIADO,
-  INSTITUTO_EXPERIENCE_ID, CLOSE_CUTOFF_MS, CRM_STATE, TIPOS, SEV,
+  INSTITUTO_EXPERIENCE_ID, CLOSE_CUTOFF_MS, CRM_STATE, TIPOS, SEV, NICHO_EQUIV,
 } from './config.mjs';
 
 // ---------- utilidades ----------
@@ -104,7 +104,7 @@ const noAssignee = (t) => !(t.assignees || []).some((a) => Number(a.id) !== INST
 
 function samePerson(a, b) {
   if (!a || !b) return false;
-  if (a.email && b.email) return fold(a.email) === fold(b.email);
+  if (a.email && b.email && fold(a.email) === fold(b.email)) return true; // e-mails diferentes não bastam: o CRM usa o e-mail da empresa
   const ta = fold(a.name).split(/[^a-z0-9]+/).filter((x) => x.length >= 3);
   const tb = fold(b.name).split(/[^a-z0-9]+/).filter((x) => x.length >= 3);
   return ta.some((x) => tb.includes(x));
@@ -228,6 +228,19 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
   }
   const producaoCRM = Object.fromEntries(TIPOS.map((x) => [x.id, 0]));
   const linkErrado = new Set();
+  const sufixos = new Map(); const sufixoRepetido = new Set();
+  for (const k of materials.keys()) {
+    const sx = k.replace(/^MT\d+-/, '');
+    if (sufixos.has(sx) && sufixos.get(sx) !== k) sufixoRepetido.add(sx); else sufixos.set(sx, k);
+  }
+  for (const sx of sufixoRepetido) sufixos.delete(sx);
+  // início de cada esteira no ClickUp: material do CRM mais antigo que isso e sem par é legado
+  const inicioEsteira = {};
+  for (const t of tasks) {
+    if (t.parentId || !ESTEIRAS[t.listId] || !t.dateCreated) continue;
+    const ty = cardType(t, splitTracking(t.fields?.tracking)[0]);
+    inicioEsteira[ty] = Math.min(inicioEsteira[ty] ?? Infinity, t.dateCreated);
+  }
   for (const it of crm) {
     if (it.archived || it.fora_do_escopo || crmState(it.status) === 'arquivado') continue;
     const top = it.clickup_task_id ? topDemand(it.clickup_task_id) : null;
@@ -236,6 +249,10 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     if (crmState(it.status) === 'producao' && type) producaoCRM[type] += 1;
     let key = normCrmType(it.type) === 'ads' && it.pack_number != null
       ? `PACK${Number(it.pack_number)}` : trackKey(it.track_id);
+    if (key && !materials.has(key)) { // "MT411-SRT-BD-…" no CRM × "SRT-BD-…" no ClickUp (cards antigos sem o MTnnn)
+      const viaSufixo = sufixos.get(key.replace(/^MT\d+-/, ''));
+      if (viaSufixo) key = viaSufixo;
+    }
     if (!key || !materials.has(key)) {
       const id = it.clickup_task_id && String(it.clickup_task_id);
       const viaTask = id && (taskKeyIndex.get(id) || (top && taskKeyIndex.get(top)));
@@ -251,8 +268,16 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
   // 4) Avalia cada material
   const rows = [];
   for (const m of materials.values()) {
-    const row = evaluate(m, children);
-    rows.push(row);
+    if (!m.cards.length && !m.demands.length && m.crm.length && !linkErrado.has(m.key)) {
+      const criado = Date.parse(m.crm[0].created_at || '');
+      const ini = inicioEsteira[m.type];
+      if (ini && criado && criado < ini) {
+        ignored.push({ reason: 'Material do CRM anterior à esteira do ClickUp (legado)', type: m.type,
+          task: { id: m.crm[0].id, name: m.crm[0].name, url: m.crm[0].crm_url, status: m.crm[0].status } });
+        continue;
+      }
+    }
+    rows.push(evaluate(m, children));
   }
   rows.sort((a, b) => b.severity - a.severity || a.type.localeCompare(b.type) || a.key.localeCompare(b.key));
 
@@ -379,11 +404,12 @@ function evaluate(m, children) {
   if (cu && crm) {
     if (cu.produto && crm.produto) {
       const code = (m.key.split('-')[1] || '').toUpperCase();
-      if (singular(cu.produto) !== singular(crm.produto) && String(crm.produto).toUpperCase() !== code) {
+      const semParenteses = (x) => singular(String(x).replace(/\(.*?\)/g, ''));
+      if (semParenteses(cu.produto) !== semParenteses(crm.produto) && String(crm.produto).toUpperCase() !== code) {
         chips.push({ text: `Produto: ${cu.produto} × ${crm.produto}`, sev: SEV.CAMPO });
       }
     }
-    const a = singular(cu.nicho); const b = singular(crm.nicho);
+    const a = singular(NICHO_EQUIV[fold(cu.nicho)] || cu.nicho); const b = singular(crm.nicho);
     if (cu.nicho && crm.nicho && a !== b && !a.includes(b) && !b.includes(a)) { // "Memory" = "Memory Loss", "Lung" = "Lungs"
       chips.push({ text: `Nicho: ${cu.nicho} × ${crm.nicho}`, sev: SEV.CAMPO });
     }

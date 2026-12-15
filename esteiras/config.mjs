@@ -78,3 +78,17 @@ export const TIPOS = [
 ];
 
 export const SEV = { STATUS: 3, SEM_PAR: 2, CAMPO: 1 };
+
+// Nicho no ClickUp (dropdown "Nicho") -> nome usado no Affiliate Center. Só para comparar; nada é alterado.
+export const NICHO_EQUIV = {
+  'rejuvenation': 'skin',
+  'fungus': 'fungi',
+  'blood sugar': 'diabetes',
+  'nerve pain': 'neuropathy',
+  'ear health': 'tinnitus/hearing',
+  'hearing': 'tinnitus/hearing',
+  "men's health": 'male enhancement',
+  'memory': 'memory loss',
+  'joint': 'joint pain',
+  'hair loss': 'hair loss',
+};

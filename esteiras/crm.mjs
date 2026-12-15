@@ -64,6 +64,7 @@ export function fromApi(x) {
     files_count: x.qtd_arquivos ?? null,
     affiliate_queue: (x.afiliados || []).map((a) => ({ affiliate_id: a.id, affiliate_name: a.nome, status: a.status })),
     clickup_task_id: x.clickup_task_id || null,
+    created_at: x.criado_em || null,
     crm_url: x.url || (x.id ? `https://affiliatecenter.replit.app/materials?material=${x.id}` : null),
     archived: fold(x.status) === 'arquivado',
   };
