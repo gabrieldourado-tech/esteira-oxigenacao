@@ -5,116 +5,259 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Espelho das Esteiras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#0e1014;--panel:#161920;--panel2:#1c2029;--line:#272c37;--text:#e8eaf0;--muted:#8a92a6;
-    --ok:#3ecf8e;--bad:#ff5d5d;--warn:#f5b942;--info:#6ea8ff;--ign:#5b6170;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  a{color:var(--info);text-decoration:none} a:hover{text-decoration:underline}
-  button,select,input,textarea{font:inherit;color:inherit}
-  .btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
-  .btn:hover{border-color:#3a4150}
-  .btn.primary{background:#23324d;border-color:#35507e}
-  header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-  h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
-  .fresh{display:flex;gap:8px;flex-wrap:wrap}
-  .badge{font-size:13px;padding:4px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
-  .badge.stale{color:#fff;background:#5a1f1f;border-color:#8a2c2c}
-  .badge.mock{color:#1b1400;background:var(--warn);border-color:var(--warn);font-weight:600}
-  .spacer{flex:1}
-  nav{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
-  nav button{background:none;border:0;border-bottom:2px solid transparent;padding:11px 12px;color:var(--muted);cursor:pointer;white-space:nowrap}
-  nav button.on{color:var(--text);border-bottom-color:var(--info)}
-  nav .count{font-size:12px;margin-left:6px;padding:1px 7px;border-radius:999px;background:#3b1d1d;color:#ffb3b3}
-  nav .count.zero{background:#173326;color:#8fe5bb}
-  main{padding:18px 20px 60px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-  .card h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
-  .card h3 a{font-size:13px;font-weight:400}
-  table.sb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  table.sb td,table.sb th{padding:5px 6px;text-align:right;white-space:nowrap}
-  table.sb th{color:var(--muted);font-weight:500;font-size:12px}
-  table.sb td:first-child,table.sb th:first-child{text-align:left;color:var(--muted)}
-  .ok{color:var(--ok)} .bad{color:var(--bad)}
-  .kpis{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:160px}
-  .kpi b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
-  .kpi span{color:var(--muted);font-size:13px}
-  h2{font-size:16px;margin:24px 0 10px}
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
-  .toolbar select,.toolbar input[type=search]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-  .toolbar label{display:flex;gap:6px;align-items:center;color:var(--muted)}
-  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-  table.items{width:100%;border-collapse:collapse;font-size:14px}
-  table.items th{position:sticky;top:0;background:var(--panel2);text-align:left;font-weight:500;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-  table.items td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-  table.items tr:hover td{background:#141821}
-  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
-  .muted{color:var(--muted)}
-  .chip{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:6px;font-size:12.5px;line-height:1.5}
-  .s3{background:#4a1616;color:#ffc9c9;border:1px solid #7a2424}
-  .s2{background:#3a1d12;color:#ffcfb0;border:1px solid #6b3520}
-  .s1{background:transparent;color:#ff9e9e;border:1px solid #6b2c2c}
-  .chip.okc{background:#123222;color:#8fe5bb;border:1px solid #1f5a3b}
-  .pill{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-  .st{white-space:nowrap}
-  .list .it{display:grid;grid-template-columns:110px 1fr auto;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:start}
-  .list .it:last-child{border-bottom:0}
-  .list{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-  .it .name{font-weight:550}
-  .it .links{display:flex;gap:10px;white-space:nowrap;font-size:13px}
-  .ign{opacity:.6}
-  .empty{padding:30px;text-align:center;color:var(--muted)}
-  /* modo call */
-  #call{position:fixed;inset:0;background:rgba(8,9,12,.96);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px}
-  #call.on{display:flex}
-  .callbox{width:min(900px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px}
-  .callbox .top{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:12px}
-  .callbox .ttl{font-size:24px;font-weight:650;margin:6px 0 4px}
-  .callbox .chips .chip{font-size:16px;padding:5px 11px}
-  .callbox textarea{width:100%;min-height:70px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:14px}
-  .callbox .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
-  .done-tag{color:var(--ok);font-weight:600}
-  #lock{max-width:460px;margin:12vh auto;text-align:center}
-  #lock input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);margin:12px 0}
-  .alert{background:#3b1414;border:1px solid #7a2424;color:#ffd0d0;padding:10px 14px;border-radius:10px;margin-bottom:14px}
-  @media print{
-    :root{--bg:#fff;--panel:#fff;--panel2:#f3f4f6;--line:#d5d8de;--text:#111;--muted:#555}
-    header .btn,nav,.toolbar,#call{display:none!important}
-    header{position:static}
-    .s3,.s2,.s1{background:#fff;color:#a00;border-color:#a00}
-  }
+/* Espelho das Esteiras — ClickUp (gelo, à esquerda) espelhado no CRM (lilás, à direita). */
+:root{
+  --void:#05070d; --deck:#0a0e18; --deck2:#0f1422; --rule:#1a2132; --rule2:#252e44;
+  --ink:#eef2fa; --ink2:#a9b3c7; --dim:#6c768c;
+  --cu:#78c8ff; --cu-soft:rgba(120,200,255,.16);
+  --crm:#b9a7ff; --crm-soft:rgba(185,167,255,.16);
+  --hot:#ff6a55; --hot-soft:rgba(255,106,85,.14);
+  --warm:#ffb454; --ok:#5fe3b5;
+  --r-lg:20px; --r-md:12px; --r-sm:8px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--void);color:var(--ink);font:400 15.5px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body{background:
+  radial-gradient(1200px 500px at 50% -180px,rgba(120,160,255,.10),transparent 70%),
+  var(--void)}
+a{color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cu);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+code,.code{font-family:var(--mono);font-size:12.5px;letter-spacing:.01em;color:var(--ink2)}
+
+/* ---------- barra superior ---------- */
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:18px;padding:14px 28px;
+  background:rgba(5,7,13,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none}
+.brand h1{margin:0;font-size:17px;font-weight:500;letter-spacing:-.01em}
+.live{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(95,227,181,.6);animation:pulse 2.4s infinite}
+.dot.stale{background:var(--hot);box-shadow:none;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,227,181,.55)}70%{box-shadow:0 0 0 9px rgba(95,227,181,0)}100%{box-shadow:0 0 0 0 rgba(95,227,181,0)}}
+.src{display:inline-flex;align-items:center;gap:6px}
+.src i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.mock{font-size:12.5px;padding:4px 10px;border-radius:999px;color:#2a1a00;background:var(--warm);font-weight:500}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--rule2);
+  background:var(--deck2);cursor:pointer;font-size:14px;text-decoration:none;transition:border-color .2s,background .2s}
+.btn:hover{border-color:#3a4562;background:#131a2b}
+.btn.go{background:linear-gradient(180deg,#1f3150,#172640);border-color:#2f4a76}
+.btn svg{opacity:.85}
+
+/* ---------- navegação ---------- */
+.nav{display:flex;gap:2px;padding:10px 24px 0;overflow-x:auto;border-bottom:1px solid var(--rule)}
+.nav button{position:relative;border:0;background:none;padding:10px 14px 14px;color:var(--dim);cursor:pointer;font-size:14.5px;white-space:nowrap;transition:color .2s}
+.nav button:hover{color:var(--ink2)}
+.nav button.on{color:var(--ink)}
+.nav button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--cu),var(--crm))}
+.nav .n{margin-left:7px;font-size:12px;color:var(--hot)}
+.nav .n.z{color:var(--dim)}
+
+main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
+.alert{display:flex;gap:10px;align-items:center;border:1px solid rgba(255,106,85,.35);background:var(--hot-soft);color:#ffd5cf;padding:12px 16px;border-radius:var(--r-md);margin-bottom:20px}
+
+/* ---------- resumo ---------- */
+.summary{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;margin-bottom:30px}
+.ring{position:relative;width:128px;height:128px}
+.ring svg{transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .v b{font-size:34px;font-weight:300;letter-spacing:-.03em;line-height:1}
+.ring .v>span{font-size:12px;color:var(--dim);margin-top:4px}
+.headline{font-size:30px;font-weight:300;letter-spacing:-.025em;line-height:1.15;margin:0 0 14px;max-width:30ch}
+.breakdown{display:flex;flex-wrap:wrap;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid var(--rule2);background:var(--deck);font-size:14px;color:var(--ink2);cursor:pointer;transition:border-color .2s}
+.pill:hover{border-color:#3a4562}
+.pill b{color:var(--ink);font-weight:500}
+.pill i{width:8px;height:8px;border-radius:50%}
+.s3c{background:var(--hot)} .s2c{background:var(--warm)} .s1c{background:#8f9ab3}
+
+/* ---------- o espelho (elemento-assinatura) ---------- */
+.mirror{border:1px solid var(--rule);border-radius:var(--r-lg);background:linear-gradient(180deg,var(--deck),rgba(10,14,24,.6));overflow:hidden}
+.mhead{display:grid;grid-template-columns:200px 112px 56px 1fr 1px 1fr 56px 76px;align-items:end;padding:18px 24px 10px;color:var(--dim);font-size:13px}
+.mhead .l{text-align:right;padding-right:14px;color:var(--cu)} .mhead .r{padding-left:14px;color:var(--crm)}
+.mrow{display:grid;grid-template-columns:200px 1fr;border-top:1px solid var(--rule);cursor:pointer;transition:background .25s}
+.mrow:hover{background:rgba(120,150,255,.035)}
+.mname{padding:16px 24px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.mname b{font-weight:500;font-size:16px}
+.mname span{font-size:13px;color:var(--dim)}
+.mname span.bad{color:var(--hot)}
+.stages{padding:10px 24px 12px 0}
+.stage{display:grid;grid-template-columns:112px 56px 1fr 1px 1fr 56px 76px;align-items:center;height:30px}
+.stage .v{font-size:14.5px;font-weight:500}
+.stage .v.l{text-align:right;color:var(--cu)} .stage .v.r{text-align:left;color:var(--crm)}
+.stage .lab{font-size:13px;color:var(--ink2)}
+.bar{position:relative;height:12px;display:flex;align-items:center}
+.bar.l{justify-content:flex-end;padding-right:14px;padding-left:12px}
+.bar.r{justify-content:flex-start;padding-left:14px;padding-right:12px}
+.bar .fill{position:relative;height:8px;border-radius:5px;width:0;transition:width 1.1s var(--ease)}
+.bar.l .fill{background:linear-gradient(270deg,var(--cu),rgba(120,200,255,.35))}
+.bar.r .fill{background:linear-gradient(90deg,var(--crm),rgba(185,167,255,.35))}
+.bar .fill .x{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--hot);box-shadow:0 0 12px rgba(255,106,85,.7)}
+.bar.l .fill .x{left:0} .bar.r .fill .x{right:0}
+.axis{height:30px;width:1px;background:linear-gradient(180deg,transparent,rgba(200,215,255,.45),transparent)}
+.delta{text-align:right;font-size:14px;font-weight:500}
+.delta.ok{color:var(--ok);font-weight:400}
+.delta.bad{color:var(--hot)}
+.quiet .bar .fill{opacity:.25}
+
+/* ---------- seções ---------- */
+.sec{display:flex;align-items:baseline;gap:14px;margin:42px 0 14px}
+.sec h2{margin:0;font-size:20px;font-weight:500;letter-spacing:-.015em}
+.sec p{margin:0;color:var(--dim);font-size:14px}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--deck);border:1px solid var(--rule);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:8px;color:var(--ink2);cursor:pointer;font-size:13.5px}
+.seg button.on{background:var(--deck2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule2)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools select,.tools input[type=search]{height:36px;background:var(--deck);border:1px solid var(--rule);border-radius:10px;padding:0 12px;color:var(--ink2)}
+.tools input[type=search]{min-width:240px}
+.tools .count{color:var(--dim);font-size:13.5px}
+.chk{display:inline-flex;gap:8px;align-items:center;color:var(--ink2);font-size:14px;cursor:pointer}
+.chk input{accent-color:var(--cu)}
+
+/* ---------- itens ---------- */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:4px 1fr auto;border:1px solid var(--rule);border-radius:var(--r-md);background:var(--deck);overflow:hidden;transition:border-color .2s}
+.item:hover{border-color:var(--rule2)}
+.item .sv{background:var(--rule2)}
+.item.s3 .sv{background:var(--hot)} .item.s2 .sv{background:var(--warm)} .item.s1 .sv{background:#8f9ab3}
+.item .body{padding:14px 18px;min-width:0}
+.meta{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim);margin-bottom:3px;flex-wrap:wrap}
+.tag{color:var(--ink2)}
+.iname{font-size:15.5px;font-weight:500;margin-bottom:9px;overflow-wrap:anywhere}
+.diffs{display:flex;flex-wrap:wrap;gap:6px}
+.cmp{display:inline-flex;align-items:center;border-radius:8px;overflow:hidden;font-size:13px;border:1px solid var(--rule2);background:var(--deck2)}
+.cmp em{font-style:normal;color:var(--dim);padding:4px 9px;border-right:1px solid var(--rule2)}
+.cmp .a{padding:4px 9px;color:var(--cu)}
+.cmp .vs{color:var(--hot);padding:0 2px}
+.cmp .b{padding:4px 9px;color:var(--crm)}
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:8px;background:var(--hot-soft);color:#ffc2b8;border:1px solid rgba(255,106,85,.3)}
+.flag.s2{background:rgba(255,180,84,.12);color:#ffd9a6;border-color:rgba(255,180,84,.3)}
+.flag.ok{background:rgba(95,227,181,.1);color:#9ff0d2;border-color:rgba(95,227,181,.28)}
+.flag.done{background:rgba(95,227,181,.1);color:#9ff0d2;border-color:rgba(95,227,181,.28)}
+.acts{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 16px;border-left:1px solid var(--rule)}
+.lnk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);text-decoration:none;padding:5px 10px;border-radius:8px;border:1px solid transparent;white-space:nowrap}
+.lnk:hover{border-color:var(--rule2);color:var(--ink)}
+.lnk i{width:7px;height:7px;border-radius:2px}
+.note{margin-top:8px;color:var(--ink2);font-size:13.5px}
+.empty{padding:46px;text-align:center;color:var(--dim);border:1px dashed var(--rule2);border-radius:var(--r-md)}
+
+/* detalhe por campo (abre ao clicar) */
+.more{border:0;background:none;color:var(--dim);cursor:pointer;font-size:13px;padding:6px 0 0;display:inline-flex;gap:6px;align-items:center}
+.more:hover{color:var(--ink2)}
+.more svg{transition:transform .25s var(--ease)}
+.item.open .more svg{transform:rotate(90deg)}
+.fields{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
+.item.open .fields{grid-template-rows:1fr}
+.fields>div{overflow:hidden}
+.ftab{display:grid;grid-template-columns:130px 1fr 1fr 28px;margin-top:12px;border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:13.5px}
+.ftab>div{padding:8px 12px;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.ftab>.h{border-top:0;color:var(--dim);font-size:12.5px;background:var(--deck2)}
+.ftab .k{color:var(--dim)}
+.ftab .c1{color:var(--ink)} .ftab .c2{color:var(--ink)}
+.ftab .bad{background:var(--hot-soft)}
+.ftab .st{text-align:center}
+.ftab a{color:var(--cu)}
+
+/* ---------- modo call ---------- */
+#call{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:28px;background:rgba(3,5,10,.92);backdrop-filter:blur(10px)}
+#call.on{display:grid}
+.cbox{width:min(980px,100%);border:1px solid var(--rule2);border-radius:24px;background:linear-gradient(180deg,#0e1424,#0a0e18);padding:34px 38px;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.cbar{display:flex;align-items:center;gap:14px;color:var(--dim);font-size:14px}
+.prog{flex:1;height:4px;border-radius:4px;background:var(--rule);overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--cu),var(--crm));transition:width .5s var(--ease)}
+.ctitle{font-size:32px;font-weight:400;letter-spacing:-.02em;line-height:1.2;margin:26px 0 8px;overflow-wrap:anywhere}
+.cstatus{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin:24px 0 18px}
+.side{border-radius:16px;padding:16px 20px;border:1px solid var(--rule2)}
+.side small{display:block;color:var(--dim);font-size:13px;margin-bottom:4px}
+.side b{font-size:22px;font-weight:500}
+.side.cu{background:var(--cu-soft);border-color:rgba(120,200,255,.3)} .side.cu b{color:var(--cu)}
+.side.crm{background:var(--crm-soft);border-color:rgba(185,167,255,.3)} .side.crm b{color:var(--crm)}
+.side.none b{color:var(--dim)}
+.cvs{font-size:22px;color:var(--hot)}
+.cbox .diffs .cmp,.cbox .diffs .flag{font-size:15px}
+.cbox textarea{width:100%;min-height:64px;margin-top:20px;background:var(--deck);border:1px solid var(--rule2);border-radius:12px;padding:12px 14px;resize:vertical}
+.cact{display:flex;gap:10px;margin-top:18px;align-items:center;flex-wrap:wrap}
+.kbd{font-family:var(--mono);font-size:11.5px;color:var(--dim);border:1px solid var(--rule2);border-radius:5px;padding:1px 5px}
+
+/* ---------- trava ---------- */
+#lock{min-height:100vh;display:grid;place-items:center;padding:24px}
+.lockbox{width:min(420px,100%);text-align:center}
+.lockbox h1{font-weight:400;font-size:24px;letter-spacing:-.02em;margin:18px 0 8px}
+.lockbox p{color:var(--dim);margin:0 0 20px}
+.lockbox input{width:100%;height:44px;border-radius:12px;border:1px solid var(--rule2);background:var(--deck);padding:0 14px;margin-bottom:12px}
+.err{color:var(--hot);min-height:22px;margin-top:8px}
+
+/* ---------- entrada (um só momento orquestrado) ---------- */
+.boot .summary,.boot .mirror{opacity:0;transform:translateY(8px)}
+.ready .summary,.ready .mirror{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.ready .mirror{transition-delay:.12s}
+
+@media (max-width:900px){
+  .top{flex-wrap:wrap;padding:12px 16px;position:static} .top .btn[onclick]{display:none} main{padding:20px 16px 60px}
+  .summary{grid-template-columns:1fr}
+  .mhead{display:none}
+  .mrow{grid-template-columns:1fr}
+  .mname{padding:14px 16px 4px}
+  .stages{padding:4px 16px 12px}
+  .stage{grid-template-columns:78px 34px 1fr 1px 1fr 34px 44px}
+  .item{grid-template-columns:4px 1fr}
+  .acts{grid-column:2;flex-direction:row;border-left:0;border-top:1px solid var(--rule)}
+  .ftab{grid-template-columns:90px 1fr 1fr 24px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .top,.nav,.tools,.seg,#call,.acts,.more{display:none!important}
+  .mirror,.item{border-color:#ccc;background:#fff}
+  .cmp,.flag{background:#fff;color:#111;border-color:#999}
+}
 </style>
 </head>
 <body>
 <div id="lock" hidden>
-  <h1>Espelho das Esteiras</h1>
-  <p class="muted">Este painel é criptografado. Abra pelo link com a chave ou cole a chave abaixo.</p>
-  <input id="keyIn" type="password" placeholder="Chave de acesso" autocomplete="off">
-  <button class="btn primary" id="keyBtn">Abrir</button>
-  <p id="lockErr" class="bad"></p>
+  <div class="lockbox">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="12" fill="none" stroke="#252e44"/><path d="M21 11v22" stroke="#cbd5ea" stroke-width="1.2"/><rect x="11" y="15" width="8" height="14" rx="2" fill="#78c8ff"/><rect x="23" y="15" width="8" height="14" rx="2" fill="#b9a7ff"/></svg>
+    <h1>Espelho das Esteiras</h1>
+    <p>Os dados são protegidos. Abra pelo link do ClickUp ou cole a chave de acesso.</p>
+    <input id="keyIn" type="password" placeholder="Chave de acesso" autocomplete="off" aria-label="Chave de acesso">
+    <button class="btn go" id="keyBtn" style="width:100%;justify-content:center;height:44px">Abrir painel</button>
+    <div class="err" id="lockErr"></div>
+  </div>
 </div>
 
 <div id="app" hidden>
-  <header>
-    <h1>Espelho das Esteiras <span class="muted" style="font-weight:400">· ClickUp × Affiliate Center</span></h1>
-    <div class="fresh" id="fresh"></div>
-    <div class="spacer"></div>
-    <a class="btn" id="runLink" target="_blank" rel="noopener" hidden title="Abre o GitHub para rodar a atualização agora">Atualizar agora ↗</a>
-    <button class="btn" id="csvBtn">Exportar CSV</button>
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x=".5" y=".5" width="29" height="29" rx="9" fill="none" stroke="#252e44"/><path d="M15 6v18" stroke="#cbd5ea" stroke-width="1"/><rect x="7" y="9" width="6" height="12" rx="1.5" fill="#78c8ff"/><rect x="17" y="9" width="6" height="12" rx="1.5" fill="#b9a7ff"/></svg>
+      <h1>Espelho das Esteiras</h1>
+    </div>
+    <div class="live" id="live"></div>
+    <div class="sp"></div>
+    <a class="btn" id="runLink" target="_blank" rel="noopener" hidden title="Abre o robô no GitHub para rodar agora">Atualizar agora</a>
+    <button class="btn" id="csvBtn" title="Baixa a lista de pendências em CSV">Exportar</button>
     <button class="btn" onclick="window.print()">Imprimir</button>
-    <button class="btn primary" id="callBtn">Modo call</button>
+    <button class="btn go" id="callBtn">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5v11l10-5.5-10-5.5z" fill="currentColor"/></svg>
+      Modo call
+    </button>
   </header>
-  <nav id="tabs"></nav>
-  <main id="view"></main>
+  <nav class="nav" id="tabs" aria-label="Esteiras"></nav>
+  <main id="view" class="boot"></main>
 </div>
 
-<div id="call">
-  <div class="callbox" id="callbox"></div>
-</div>
+<div id="call" role="dialog" aria-modal="true" aria-label="Modo call"><div class="cbox" id="cbox"></div></div>
 
 <script>
 (() => {
@@ -125,15 +268,16 @@
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const STALE_MIN = 20;
-  const STATE = { producao: 'Em produção', pronto: 'Prontos', enviado: 'Enviados' };
-  let D = null; let tab = 'geral';
-  const filt = store.get('espelho.filtros', { soDiv: true, squad: '', produto: '', editor: '', copy: '', q: '' });
+  const STAGES = [['producao', 'Em produção'], ['pronto', 'Prontos'], ['enviado', 'Enviados']];
+  const SEV = { 3: 'Status errado', 2: 'Sem par', 1: 'Campo diferente' };
+  let D = null; let tab = 'geral'; let sevFilter = 0; let first = true;
+  const filt = store.get('espelho.filtros2', { soDiv: true, squad: '', produto: '', editor: '', copy: '', q: '' });
 
-  // ---------- chave + carga ----------
+  // ---------- chave + dados ----------
   function getKey() {
-    const h = new URLSearchParams(location.hash.slice(1));
-    const k = h.get('k');
+    const k = new URLSearchParams(location.hash.slice(1)).get('k');
     if (k) { store.set('espelho.k', k); return k; }
     return store.get('espelho.k', null);
   }
@@ -142,10 +286,8 @@
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(env.salt), iterations: env.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.ct));
-    const stream = new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return JSON.parse(await new Response(stream).text());
+    return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   }
-  // Dados publicados pelo robô no branch dados-esteiras. Os arquivos com o minuto no nome fogem do cache do GitHub.
   const REPO = 'gabrieldourado-tech/esteira-oxigenacao'; const RAMO = 'dados-esteiras';
   const chaveMinuto = (ms) => new Date(ms).toISOString().slice(0, 16).replace(/[-T:]/g, '');
   async function baixar() {
@@ -154,16 +296,15 @@
       try { const r = await fetch(base + `m-${chaveMinuto(Date.now() - k * 6e4)}.json`, { cache: 'no-store' }); if (r.ok) return await r.text(); } catch {}
     }
     const r = await fetch(base + 'esteiras-data.json', { cache: 'no-store' });
-    if (!r.ok) throw new Error('Dados ainda não publicados pelo robô');
+    if (!r.ok) throw new Error('O robô ainda não publicou os dados. Tente de novo em alguns minutos.');
     return await r.text();
   }
   async function load() {
-    const plain = new URLSearchParams(location.search).has('plain');
-    if (plain) { D = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); return; }
+    if (new URLSearchParams(location.search).has('plain')) { D = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); return; }
     const k = getKey();
-    if (!k) throw Object.assign(new Error('sem chave'), { lock: true });
+    if (!k) throw Object.assign(new Error(''), { lock: true });
     const env = JSON.parse(await baixar());
-    try { D = await decrypt(env, k); } catch { throw Object.assign(new Error('Chave inválida'), { lock: true }); }
+    try { D = await decrypt(env, k); } catch { throw Object.assign(new Error('Essa chave não abre o painel. Confira o link.'), { lock: true }); }
   }
   async function boot() {
     try {
@@ -171,110 +312,178 @@
       $('#lock').hidden = true; $('#app').hidden = false;
       renderAll();
     } catch (e) {
-      if (e.lock) { $('#lock').hidden = false; $('#app').hidden = true; $('#lockErr').textContent = e.message === 'sem chave' ? '' : e.message; }
-      else console.error(e);
+      if (e.lock) { $('#lock').hidden = false; $('#app').hidden = true; $('#lockErr').textContent = e.message; }
+      else { $('#lock').hidden = false; $('#lockErr').textContent = e.message; }
     }
   }
   $('#keyBtn').onclick = () => { store.set('espelho.k', $('#keyIn').value.trim()); boot(); };
   $('#keyIn').onkeydown = (e) => { if (e.key === 'Enter') $('#keyBtn').click(); };
   setInterval(async () => { try { await load(); renderAll(true); } catch {} }, 60000);
-  setInterval(renderFresh, 1000);
+  setInterval(renderLive, 1000);
 
-  // ---------- helpers ----------
-  const ago = (ms) => {
-    const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-    if (s < 90) return `${s}s`; const m = Math.round(s / 60); if (m < 90) return `${m} min`; return `${Math.round(m / 60)} h`;
-  };
+  // ---------- utilidades ----------
+  const ago = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); if (s < 60) return `${s} s`; const m = Math.round(s / 60); return m < 90 ? `${m} min` : `${Math.round(m / 60)} h`; };
   const tipoLabel = (id) => (D.tipos.find((t) => t.id === id) || { label: id }).label;
   const people = (a) => (a || []).map((p) => p.name).filter(Boolean).join(', ');
-  const chip = (c) => `<span class="chip s${c.sev}">${esc(c.text)}</span>`;
-  const cuLink = (r) => (r.cu?.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.name)}">${l.kind === 'card' ? 'Card' : 'Demanda'} ↗</a>`).join(' ');
-  const crmLink = (r) => r.crm?.url ? `<a href="${esc(r.crm.url)}" target="_blank" rel="noopener">CRM ↗</a>` : '';
+  const ICON_EXT = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" stroke="currentColor" stroke-width="1.3"/></svg>';
+
+  /** Divergência em linguagem visual: "Rótulo | ClickUp ⇄ CRM" quando dá para separar os lados. */
+  function diffHtml(c) {
+    const m = c.text.match(/^([^:]+):\s*(.+?)\s+×\s+(.+)$/);
+    if (m) {
+      const a = m[2].replace(/^ClickUp\s+/i, ''); const b = m[3].replace(/^CRM\s+/i, '');
+      return `<span class="cmp"><em>${esc(m[1])}</em><span class="a">${esc(a)}</span><span class="vs">⇄</span><span class="b">${esc(b)}</span></span>`;
+    }
+    return `<span class="flag ${c.sev === 2 ? 's2' : ''}">${esc(c.text)}</span>`;
+  }
+  const links = (r) => [
+    ...(r.cu?.links || []).map((l) => `<a class="lnk" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.name)}"><i style="background:var(--cu)"></i>${l.kind === 'card' ? 'Card' : 'Demanda'} ${ICON_EXT}</a>`),
+    r.crm?.url ? `<a class="lnk" href="${esc(r.crm.url)}" target="_blank" rel="noopener"><i style="background:var(--crm)"></i>CRM ${ICON_EXT}</a>` : '',
+  ].join('');
 
   function pendencias() {
-    const a = D.rows.filter((r) => r.chips.length).map((r) => ({ kind: 'row', key: r.key, sev: r.severity, r }));
-    const b = D.internal.map((i, n) => ({ kind: 'int', key: `INT:${i.task.id}`, sev: i.sev, i }));
+    const a = D.rows.filter((r) => r.chips.length).map((r) => ({ kind: 'row', key: r.key, sev: r.severity, type: r.type, r }));
+    const b = D.internal.map((i) => ({ kind: 'int', key: `INT:${i.task.id}`, sev: i.sev, type: i.type, i }));
     return [...a, ...b].sort((x, y) => y.sev - x.sev);
   }
+  function countUp(el, to) {
+    if (REDUCED || !first) { el.textContent = to; return; }
+    const t0 = performance.now(); const dur = 900;
+    const step = (t) => { const p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
 
-  // ---------- render ----------
-  function renderFresh() {
+  // ---------- topo ----------
+  function renderLive() {
     if (!D) return;
-    const s = D.sources;
-    const cuStale = Date.now() - s.clickup.at > STALE_MIN * 60000;
-    const crmStale = Date.now() - s.crm.at > STALE_MIN * 60000;
-    $('#fresh').innerHTML =
-      `<span class="badge ${cuStale ? 'stale' : ''}">ClickUp: há ${ago(s.clickup.at)}</span>` +
-      `<span class="badge ${crmStale ? 'stale' : ''}">CRM: há ${ago(s.crm.at)}</span>` +
-      (s.crm.mode === 'mock' ? '<span class="badge mock" title="Enquanto o dev não libera o endpoint, o CRM é simulado">CRM = DADOS DE EXEMPLO</span>' : '');
+    const s = D.sources; const lim = STALE_MIN * 6e4;
+    const st = Date.now() - s.clickup.at > lim || Date.now() - s.crm.at > lim;
+    $('#live').innerHTML = `<span class="dot ${st ? 'stale' : ''}" aria-hidden="true"></span>
+      <span>${st ? 'Atualização atrasada' : 'Ao vivo'}</span>
+      <span class="src"><i style="background:var(--cu)"></i>ClickUp há ${ago(s.clickup.at)}</span>
+      <span class="src"><i style="background:var(--crm)"></i>CRM há ${ago(s.crm.at)}</span>
+      ${s.crm.mode === 'mock' ? '<span class="mock" title="Até o dev liberar o acesso, o CRM é simulado a partir do ClickUp">CRM de exemplo</span>' : ''}`;
   }
-
   function renderTabs() {
-    const cnt = (id) => D.rows.filter((r) => r.type === id && r.chips.length).length;
-    const items = [['geral', 'Visão geral', pendencias().length], ...D.tipos.map((t) => [t.id, t.label, cnt(t.id)]), ['ign', 'Legado / ignorados', null]];
+    const cnt = (id) => D.rows.filter((r) => r.type === id && r.chips.length).length + D.internal.filter((i) => i.type === id).length;
+    const items = [['geral', 'Visão geral', null], ...D.tipos.map((t) => [t.id, t.label, cnt(t.id)]), ['ign', 'Legado e exceções', null]];
     $('#tabs').innerHTML = items.map(([id, label, n]) =>
-      `<button data-t="${id}" class="${tab === id ? 'on' : ''}">${esc(label)}${n === null ? '' : `<span class="count ${n ? '' : 'zero'}">${n}</span>`}</button>`).join('');
-    $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; renderAll(); } };
+      `<button data-t="${id}" class="${tab === id ? 'on' : ''}">${esc(label)}${n === null ? '' : `<span class="n num ${n ? '' : 'z'}">${n}</span>`}</button>`).join('');
+    $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; sevFilter = 0; renderAll(); window.scrollTo({ top: 0 }); } };
+  }
+  function staleBanner() {
+    const s = D.sources; const lim = STALE_MIN * 6e4; const bad = [];
+    if (Date.now() - s.clickup.at > lim) bad.push(`o ClickUp não atualiza há ${ago(s.clickup.at)}`);
+    if (Date.now() - s.crm.at > lim) bad.push(`o CRM não atualiza há ${ago(s.crm.at)}`);
+    return bad.length ? `<div class="alert">Atenção: ${bad.join(' e ')}. Rode o robô em "Atualizar agora".</div>` : '';
   }
 
-  function scoreTable(sb) {
-    const line = (k) => {
-      const { cu, crm } = sb[k]; const d = cu - crm;
-      return `<tr><td>${STATE[k]}</td><td>${cu}</td><td>${crm}</td><td class="${d ? 'bad' : 'ok'}">${d ? `❌ ${d > 0 ? '+' : ''}${d}` : '✅'}</td></tr>`;
-    };
-    return `<table class="sb"><tr><th></th><th>ClickUp</th><th>CRM</th><th></th></tr>${['producao', 'pronto', 'enviado'].map(line).join('')}</table>`;
-  }
-
-  function stale() {
-    const s = D.sources; const lim = STALE_MIN * 60000;
-    const bad = [];
-    if (Date.now() - s.clickup.at > lim) bad.push(`ClickUp sem atualizar há ${ago(s.clickup.at)}`);
-    if (Date.now() - s.crm.at > lim) bad.push(`CRM sem atualizar há ${ago(s.crm.at)}`);
-    return bad.length ? `<div class="alert">⚠️ ${bad.join(' · ')}. Veja se a Action do GitHub está rodando.</div>` : '';
-  }
-
-  function renderGeral() {
-    const p = pendencias();
-    const call = store.get('espelho.call', {});
-    const n = (sev) => p.filter((x) => x.sev === sev).length;
-    let h = stale();
-    h += `<div class="kpis">
-      <div class="kpi"><b class="${p.length ? 'bad' : 'ok'}">${p.length}</b><span>pendências no total</span></div>
-      <div class="kpi"><b>${n(3)}</b><span>status errado / erro</span></div>
-      <div class="kpi"><b>${n(2)}</b><span>sem par</span></div>
-      <div class="kpi"><b>${n(1)}</b><span>campo divergente</span></div>
-      <div class="kpi"><b class="ok">${p.filter((x) => call[x.key]?.ok).length}</b><span>conferidas na call</span></div>
+  // ---------- espelho ----------
+  function mirrorRow(id, withName = true) {
+    const sb = D.scoreboard[id];
+    const max = Math.max(1, ...STAGES.flatMap(([k]) => [sb[k].cu, sb[k].crm]));
+    const issues = D.rows.filter((r) => r.type === id && r.chips.length).length + D.internal.filter((i) => i.type === id).length;
+    const zero = STAGES.every(([k]) => !sb[k].cu && !sb[k].crm);
+    const stages = STAGES.map(([k, lab]) => {
+      const { cu, crm } = sb[k]; const lo = Math.min(cu, crm); const d = cu - crm;
+      const w = (v) => (v / max) * 100;
+      const ex = (v) => (v > lo && v ? ((v - lo) / v) * 100 : 0);
+      return `<div class="stage">
+        <span class="lab">${lab}</span>
+        <span class="v l num">${cu}</span>
+        <div class="bar l"><span class="fill" data-w="${w(cu)}">${ex(cu) ? `<span class="x" style="width:${ex(cu)}%"></span>` : ''}</span></div>
+        <div class="axis"></div>
+        <div class="bar r"><span class="fill" data-w="${w(crm)}">${ex(crm) ? `<span class="x" style="width:${ex(crm)}%"></span>` : ''}</span></div>
+        <span class="v r num">${crm}</span>
+        <span class="delta num ${d ? 'bad' : 'ok'}">${d ? (d > 0 ? '+' : '−') + Math.abs(d) : 'bate'}</span>
+      </div>`;
+    }).join('');
+    return `<div class="mrow ${zero ? 'quiet' : ''}" data-go="${id}" tabindex="0" role="button" aria-label="Abrir ${esc(tipoLabel(id))}">
+      ${withName ? `<div class="mname"><b>${esc(tipoLabel(id))}</b><span class="${issues ? 'bad' : ''}">${zero ? 'Sem movimento' : issues ? `${issues} ${issues === 1 ? 'pendência' : 'pendências'}` : 'Tudo batendo'}</span></div>` : '<div></div>'}
+      <div class="stages">${stages}</div>
     </div>`;
-    h += `<div class="grid">${D.tipos.map((t) => `<div class="card"><h3>${esc(t.label)} <a href="#" data-go="${t.id}">ver →</a></h3>${scoreTable(D.scoreboard[t.id])}</div>`).join('')}</div>`;
-    h += `<h2>Pendências para a call de sexta</h2>`;
-    h += p.length ? `<div class="list">${p.map((x) => pendItem(x, call)).join('')}</div>` : '<div class="empty">Nada divergente. ✅</div>';
+  }
+  const mirrorHead = () => `<div class="mhead"><span></span><span></span><span></span><span class="l">ClickUp</span><span></span><span class="r">CRM</span><span></span><span style="text-align:right">diferença</span></div>`;
+  function growBars() {
+    const els = [...document.querySelectorAll('.bar .fill')];
+    const set = () => els.forEach((el) => { el.style.width = `calc(${el.dataset.w}% - 0px)`; });
+    if (REDUCED || !first) { els.forEach((el) => { el.style.transition = 'none'; }); set(); requestAnimationFrame(() => els.forEach((el) => { el.style.transition = ''; })); return; }
+    els.forEach((el, i) => { el.style.transitionDelay = `${180 + (i % 6) * 25 + Math.floor(i / 6) * 60}ms`; });
+    requestAnimationFrame(() => requestAnimationFrame(set));
+  }
+
+  // ---------- visão geral ----------
+  function renderGeral() {
+    const p = pendencias(); const call = store.get('espelho.call', {});
+    const total = D.rows.length; const okRows = D.rows.filter((r) => !r.chips.length).length;
+    const pct = total ? Math.round((okRows / total) * 100) : 100;
+    const n = (s) => p.filter((x) => x.sev === s).length;
+    const conferidas = p.filter((x) => call[x.key]?.ok).length;
+    const C = 2 * Math.PI * 56;
+    let h = staleBanner();
+    h += `<section class="summary">
+      <div class="ring" title="Materiais em que ClickUp e CRM concordam em tudo">
+        <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true">
+          <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#78c8ff"/><stop offset="1" stop-color="#b9a7ff"/></linearGradient></defs>
+          <circle cx="64" cy="64" r="56" fill="none" stroke="#1a2132" stroke-width="7"/>
+          <circle id="arc" cx="64" cy="64" r="56" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.4s var(--ease)"/>
+        </svg>
+        <div class="v"><b class="num"><span id="pct">0</span>%</b><span>em sincronia</span></div>
+      </div>
+      <div>
+        <p class="headline">${p.length ? `<span class="num" id="pn">0</span> ${p.length === 1 ? 'ponto não bate' : 'pontos não batem'} entre ClickUp e CRM` : 'ClickUp e CRM estão batendo em tudo'}</p>
+        <div class="breakdown">
+          <button class="pill" data-sev="3"><i class="s3c"></i><b class="num">${n(3)}</b> status errado</button>
+          <button class="pill" data-sev="2"><i class="s2c"></i><b class="num">${n(2)}</b> sem par</button>
+          <button class="pill" data-sev="1"><i class="s1c"></i><b class="num">${n(1)}</b> campo diferente</button>
+          <span class="pill" style="cursor:default"><i style="background:var(--ok)"></i><b class="num">${conferidas}</b> conferidas na call</span>
+        </div>
+      </div>
+    </section>`;
+    h += `<section class="mirror" aria-label="ClickUp espelhado no CRM, por esteira">${mirrorHead()}${D.tipos.map((t) => mirrorRow(t.id)).join('')}</section>`;
+    h += `<div class="sec" id="pend"><h2>Pendências para a call</h2><p>Da mais grave para a mais leve</p></div>`;
+    h += `<div class="tools"><div class="seg" id="sevSeg">${[[0, `Todas ${p.length}`], [3, `Status errado ${n(3)}`], [2, `Sem par ${n(2)}`], [1, `Campo diferente ${n(1)}`]].map(([v, l]) => `<button data-v="${v}" class="${sevFilter === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    const shown = sevFilter ? p.filter((x) => x.sev === sevFilter) : p;
+    h += shown.length ? `<div class="list">${shown.map((x) => itemHtml(x, call)).join('')}</div>` : '<div class="empty">Nada pendente aqui.</div>';
     if (D.unclassified.length) {
-      h += `<h2 class="muted">Demandas abertas que não viraram tipo de material (${D.unclassified.length})</h2><div class="list">${D.unclassified.map((t) => `<div class="it ign"><span class="pill">—</span><div>${esc(t.name)} <span class="muted">· ${esc(t.status)}</span></div><div class="links"><a href="${esc(t.url)}" target="_blank" rel="noopener">ClickUp ↗</a></div></div>`).join('')}</div>`;
+      h += `<div class="sec"><h2>Demandas fora da conferência</h2><p>Abertas, mas não são material de esteira</p></div><div class="list">${D.unclassified.map((t) =>
+        `<div class="item"><div class="sv"></div><div class="body"><div class="iname" style="margin:0">${esc(t.name)}</div><div class="meta">${esc(t.status)}</div></div><div class="acts"><a class="lnk" href="${esc(t.url)}" target="_blank" rel="noopener"><i style="background:var(--cu)"></i>ClickUp ${ICON_EXT}</a></div></div>`).join('')}</div>`;
     }
     $('#view').innerHTML = h;
-    $('#view').onclick = (e) => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); tab = a.dataset.go; renderAll(); } };
+    $('#sevSeg').onclick = (e) => { const b = e.target.closest('button'); if (b) { sevFilter = Number(b.dataset.v); first = false; renderGeral(); } };
+    $('.breakdown').onclick = (e) => { const b = e.target.closest('[data-sev]'); if (b) { sevFilter = Number(b.dataset.sev); first = false; renderGeral(); $('#pend').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); } };
+    bindCommon();
+    growBars();
+    const arc = $('#arc'); const setArc = () => { arc.style.strokeDashoffset = C * (1 - pct / 100); };
+    if (REDUCED || !first) { arc.style.transition = 'none'; setArc(); } else requestAnimationFrame(() => requestAnimationFrame(setArc));
+    countUp($('#pct'), pct); if ($('#pn')) countUp($('#pn'), p.length);
   }
 
-  function pendItem(x, call) {
-    const done = call[x.key]?.ok ? '<span class="done-tag">✅ conferido</span>' : '';
-    const note = call[x.key]?.note ? `<div class="muted">📝 ${esc(call[x.key].note)}</div>` : '';
+  function itemHtml(x, call) {
+    const c = call[x.key] || {};
+    const done = c.ok ? '<span class="flag done">Conferido</span>' : '';
+    const note = c.note ? `<div class="note">Anotação: ${esc(c.note)}</div>` : '';
     if (x.kind === 'int') {
       const i = x.i;
-      return `<div class="it"><span class="pill">${esc(i.squad || '')} ${i.type ? esc(tipoLabel(i.type)) : ''}</span>
-        <div><div class="name">${esc(i.task.name)}</div><div class="muted">${esc(i.demand.name)}</div><span class="chip s3">${esc(i.text)}</span> ${done}${note}</div>
-        <div class="links"><a href="${esc(i.task.url)}" target="_blank" rel="noopener">Subtask ↗</a></div></div>`;
+      return `<article class="item s3"><div class="sv"></div><div class="body">
+        <div class="meta"><span class="tag">${i.type ? esc(tipoLabel(i.type)) : 'Demanda'}${i.squad ? ' · ' + esc(i.squad) : ''}</span><span>${esc(i.demand.name)}</span></div>
+        <div class="iname">${esc(i.task.name)}</div>
+        <div class="diffs"><span class="flag">${esc(i.text)}</span>${done}</div>${note}
+      </div><div class="acts"><a class="lnk" href="${esc(i.task.url)}" target="_blank" rel="noopener"><i style="background:var(--cu)"></i>Subtask ${ICON_EXT}</a></div></article>`;
     }
     const r = x.r;
-    return `<div class="it"><span class="pill">${esc(tipoLabel(r.type))}${r.squad ? ' · ' + esc(r.squad) : ''}</span>
-      <div><div class="name">${esc(r.name)}</div><div class="mono muted">${esc(r.trackLabel)}</div>${r.chips.map(chip).join('')} ${done}${note}</div>
-      <div class="links">${cuLink(r)} ${crmLink(r)}</div></div>`;
+    return `<article class="item s${r.severity}"><div class="sv"></div><div class="body">
+      <div class="meta"><span class="tag">${esc(tipoLabel(r.type))}${r.squad ? ' · ' + esc(r.squad) : ''}</span>${r.trackLabel !== '—' ? `<code>${esc(r.trackLabel)}</code>` : ''}</div>
+      <div class="iname">${esc(r.name)}</div>
+      <div class="diffs">${r.chips.map(diffHtml).join('')}${done}</div>${note}
+    </div><div class="acts">${links(r)}</div></article>`;
   }
 
+  // ---------- esteira ----------
   function options(vals, cur, label) {
     const u = [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    return `<option value="">${label}: todos</option>` + u.map((v) => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    return `<option value="">${label}</option>` + u.map((v) => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
   }
-
   function renderTipo(id) {
     const all = D.rows.filter((r) => r.type === id);
     const rows = all.filter((r) =>
@@ -284,120 +493,150 @@
       (!filt.editor || (r.cu?.editores || []).some((e) => e.name === filt.editor)) &&
       (!filt.copy || (r.cu?.copy || []).some((e) => e.name === filt.copy)) &&
       (!filt.q || (r.name + ' ' + r.key).toLowerCase().includes(filt.q.toLowerCase())));
-    let h = stale();
-    h += `<div class="grid"><div class="card"><h3>${esc(tipoLabel(id))}</h3>${scoreTable(D.scoreboard[id])}</div></div>`;
-    h += `<div class="toolbar">
-      <label><input type="checkbox" id="fDiv" ${filt.soDiv ? 'checked' : ''}> Só divergências</label>
-      <select id="fSquad">${options(['S1', 'S2', 'S3', 'S4'], filt.squad, 'Squad')}</select>
-      <select id="fProd">${options(all.map((r) => r.cu?.produto || r.crm?.produto), filt.produto, 'Produto')}</select>
-      <select id="fEd">${options(all.flatMap((r) => (r.cu?.editores || []).map((e) => e.name)), filt.editor, 'Editor')}</select>
-      <select id="fCopy">${options(all.flatMap((r) => (r.cu?.copy || []).map((e) => e.name)), filt.copy, 'Copywriter')}</select>
-      <input type="search" id="fQ" placeholder="Buscar nome ou Track ID" value="${esc(filt.q)}">
-      <span class="muted">${rows.length} de ${all.length}</span>
+    const ints = D.internal.filter((i) => i.type === id);
+    let h = staleBanner();
+    h += `<section class="mirror">${mirrorHead()}${mirrorRow(id)}</section>`;
+    h += `<div class="sec"><h2>${esc(tipoLabel(id))}</h2><p>Clique num item para comparar campo a campo</p></div>`;
+    h += `<div class="tools">
+      <label class="chk"><input type="checkbox" id="fDiv" ${filt.soDiv ? 'checked' : ''}> Só o que não bate</label>
+      <select id="fSquad" aria-label="Squad">${options(['S1', 'S2', 'S3', 'S4'], filt.squad, 'Todos os squads')}</select>
+      <select id="fProd" aria-label="Produto">${options(all.map((r) => r.cu?.produto || r.crm?.produto), filt.produto, 'Todos os produtos')}</select>
+      <select id="fEd" aria-label="Editor">${options(all.flatMap((r) => (r.cu?.editores || []).map((e) => e.name)), filt.editor, 'Todos os editores')}</select>
+      <select id="fCopy" aria-label="Copywriter">${options(all.flatMap((r) => (r.cu?.copy || []).map((e) => e.name)), filt.copy, 'Todos os copywriters')}</select>
+      <input type="search" id="fQ" placeholder="Buscar nome ou Track ID" value="${esc(filt.q)}" aria-label="Buscar">
+      <span class="count num">${rows.length} de ${all.length}</span>
     </div>`;
-    if (!rows.length) { h += '<div class="empty">Nada para mostrar com esses filtros.</div>'; }
-    else {
-      h += `<div class="tablewrap"><table class="items"><thead><tr>
-        <th>Track ID</th><th>Nome</th><th>ClickUp × CRM</th><th>Produto</th><th>Nicho</th><th>Copywriter</th><th>Editor</th><th>Afiliados × fila</th><th>Drive</th><th>Qtd</th><th>Divergências</th><th>Links</th>
-      </tr></thead><tbody>${rows.map(rowHtml).join('')}</tbody></table></div>`;
-    }
+    const call = store.get('espelho.call', {});
+    const list = [...ints.map((i) => itemHtml({ kind: 'int', key: `INT:${i.task.id}`, i }, call)), ...rows.map((r) => rowDetail(r, call))];
+    h += list.length ? `<div class="list">${list.join('')}</div>` : `<div class="empty">${filt.soDiv ? 'Tudo batendo nesta esteira. Desmarque "Só o que não bate" para ver todos os itens.' : 'Nenhum item com esses filtros.'}</div>`;
     $('#view').innerHTML = h;
-    const save = () => { store.set('espelho.filtros', filt); renderTipo(id); };
+    const save = () => { store.set('espelho.filtros2', filt); first = false; renderTipo(id); };
     $('#fDiv').onchange = (e) => { filt.soDiv = e.target.checked; save(); };
     $('#fSquad').onchange = (e) => { filt.squad = e.target.value; save(); };
     $('#fProd').onchange = (e) => { filt.produto = e.target.value; save(); };
     $('#fEd').onchange = (e) => { filt.editor = e.target.value; save(); };
     $('#fCopy').onchange = (e) => { filt.copy = e.target.value; save(); };
-    let t; $('#fQ').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { filt.q = e.target.value; save(); $('#fQ').focus(); $('#fQ').setSelectionRange(filt.q.length, filt.q.length); }, 250); };
+    let t; $('#fQ').oninput = (e) => { clearTimeout(t); t = setTimeout(() => { filt.q = e.target.value; save(); const q = $('#fQ'); q.focus(); q.setSelectionRange(filt.q.length, filt.q.length); }, 250); };
+    bindCommon();
+    growBars();
   }
 
-  function rowHtml(r) {
+  function rowDetail(r, call) {
     const cu = r.cu || {}; const crm = r.crm || {};
-    const both = (a, b) => a && b && a !== b ? `${esc(a)} <span class="muted">×</span> ${esc(b)}` : esc(a || b || '—');
-    const drv = cu.drive || crm.drive ? `${cu.drive ? `<a href="${esc(cu.drive)}" target="_blank" rel="noopener">CU</a>` : '—'} / ${crm.drive ? `<a href="${esc(crm.drive)}" target="_blank" rel="noopener">CRM</a>` : '—'}` : '—';
+    const has = (pfx) => r.chips.some((c) => c.text.startsWith(pfx));
     const norm = (s) => String(s || '').replace(/\s*<>.*$/, '').trim().toLowerCase();
-    const q = crm.fila || [];
     const afNames = (cu.afiliados || []).map((a) => String(a.name).replace(/\s*<>.*$/, ''));
-    const fila = [
-      ...afNames.map((n) => { if (!r.crm) return esc(n); const it = q.find((x) => norm(x.affiliate_name) === norm(n)); return `${esc(n)} <span class="${it ? 'muted' : 'bad'}">→ ${esc(it ? it.status : 'fora da fila')}</span>`; }),
-      ...q.filter((x) => !afNames.some((n) => norm(n) === norm(x.affiliate_name))).map((x) => `<span class="muted">${esc(x.affiliate_name)} → ${esc(x.status)} (só CRM)</span>`),
-    ].join('<br>');
-    const edDiff = (crm.editores || []).length && people(crm.editores) !== people(cu.editores);
-    return `<tr>
-      <td class="mono">${esc(r.trackLabel)}</td>
-      <td>${esc(r.name)}${r.squad ? ` <span class="pill">${esc(r.squad)}</span>` : ''}</td>
-      <td class="st">${esc(cu.statusText || '—')}<br><span class="muted">×</span> ${esc(crm.statusText || '—')}</td>
-      <td>${both(cu.produto, crm.produto)}</td>
-      <td>${both(cu.nicho, crm.nicho)}</td>
-      <td>${both(people(cu.copy), people(crm.copy))}</td>
-      <td>${esc(people(cu.editores) || '—')}${edDiff ? `<br><span class="muted">CRM: ${esc(people(crm.editores))}</span>` : ''}</td>
-      <td>${fila || '—'}</td>
-      <td class="st">${drv}</td>
-      <td>${both(cu.qtd ?? '', crm.qtd ?? '')}</td>
-      <td>${r.chips.length ? r.chips.map(chip).join('') : '<span class="chip okc">ok</span>'}</td>
-      <td class="st">${cuLink(r)} ${crmLink(r)}</td>
-    </tr>`;
+    const fila = (crm.fila || []).map((q) => `${esc(q.affiliate_name)} (${esc(q.status)})`).join(', ');
+    const drive = (u) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">abrir</a>` : '—');
+    const status = (x) => x ? esc(x) : '—';
+    const F = [
+      ['Status', status(cu.statusText), status(crm.statusText), r.chips.some((c) => c.sev === 3)],
+      ['Produto', esc(cu.produto || '—'), esc(crm.produto || '—'), has('Produto')],
+      ['Nicho', esc(cu.nicho || '—'), esc(crm.nicho || '—'), has('Nicho')],
+      ['Copywriter', esc(people(cu.copy) || '—'), esc(people(crm.copy) || '—'), has('Copywriter')],
+      ['Editor', esc(people(cu.editores) || '—'), esc(people(crm.editores) || '—'), has('Editor')],
+      ['Afiliados', esc(afNames.join(', ') || '—'), fila || '—', has('Afiliado')],
+      ['Drive', drive(cu.drive), drive(crm.drive), has('Drive')],
+      ['Quantidade', esc(cu.qtd ?? '—'), esc(crm.qtd ?? '—'), has('Quantidade')],
+    ];
+    const sideless = !r.cu || !r.crm;
+    const tab = `<div class="ftab"><div class="h"></div><div class="h" style="color:var(--cu)">ClickUp</div><div class="h" style="color:var(--crm)">CRM</div><div class="h"></div>${F.map(([k, a, b, bad]) =>
+      `<div class="k">${k}</div><div class="c1 ${bad ? 'bad' : ''}">${a}</div><div class="c2 ${bad ? 'bad' : ''}">${b}</div><div class="st">${sideless ? '' : bad ? '<span style="color:var(--hot)">✕</span>' : '<span style="color:var(--ok)">✓</span>'}</div>`).join('')}</div>`;
+    const c = call[r.key] || {};
+    return `<article class="item s${r.severity}"><div class="sv"></div><div class="body">
+      <div class="meta"><span class="tag">${r.squad ? esc(r.squad) : esc(tipoLabel(r.type))}</span>${r.trackLabel !== '—' ? `<code>${esc(r.trackLabel)}</code>` : ''}</div>
+      <div class="iname">${esc(r.name)}</div>
+      <div class="diffs">${r.chips.length ? r.chips.map(diffHtml).join('') : '<span class="flag ok">Tudo batendo</span>'}${c.ok ? '<span class="flag done">Conferido</span>' : ''}</div>
+      ${c.note ? `<div class="note">Anotação: ${esc(c.note)}</div>` : ''}
+      <button class="more" aria-expanded="false"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5 6.5 5 3 8.5" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>Comparar campo a campo</button>
+      <div class="fields"><div>${tab}</div></div>
+    </div><div class="acts">${links(r)}</div></article>`;
   }
 
   function renderIgn() {
     const groups = {};
     for (const i of D.ignored) (groups[i.reason] ||= []).push(i);
-    let h = '<p class="muted">Exceções conhecidas. Aparecem aqui em cinza e não contam como erro.</p>';
+    let h = `<div class="sec" style="margin-top:6px"><h2>Legado e exceções</h2><p>Combinados com o time: aparecem aqui e não contam como erro</p></div>`;
     for (const [reason, items] of Object.entries(groups)) {
-      h += `<h2 class="muted">${esc(reason)} (${items.length})</h2><div class="list">${items.map((i) =>
-        `<div class="it ign"><span class="pill">${esc(tipoLabel(i.type))}</span><div>${esc(i.task.name)} <span class="muted">· ${esc(i.task.status)}</span></div><div class="links"><a href="${esc(i.task.url)}" target="_blank" rel="noopener">ClickUp ↗</a></div></div>`).join('')}</div>`;
+      h += `<div class="sec" style="margin-top:26px"><h2 style="font-size:16px;color:var(--ink2)">${esc(reason)}</h2><p class="num">${items.length}</p></div><div class="list">${items.map((i) =>
+        `<div class="item" style="opacity:.7"><div class="sv"></div><div class="body"><div class="meta"><span class="tag">${esc(tipoLabel(i.type))}</span><span>${esc(i.task.status)}</span></div><div class="iname" style="margin:0">${esc(i.task.name)}</div></div><div class="acts"><a class="lnk" href="${esc(i.task.url)}" target="_blank" rel="noopener"><i style="background:var(--cu)"></i>ClickUp ${ICON_EXT}</a></div></div>`).join('')}</div>`;
     }
-    if (!D.ignored.length) h += '<div class="empty">Nenhum item ignorado.</div>';
+    if (!D.ignored.length) h += '<div class="empty">Nenhuma exceção no momento.</div>';
     $('#view').innerHTML = h;
   }
 
+  function bindCommon() {
+    const v = $('#view');
+    v.onclick = (e) => {
+      const more = e.target.closest('.more');
+      if (more) { const it = more.closest('.item'); it.classList.toggle('open'); more.setAttribute('aria-expanded', it.classList.contains('open')); return; }
+      if (e.target.closest('a,button,select,input,label')) return;
+      const row = e.target.closest('[data-go]');
+      if (row && row.dataset.go !== tab) { tab = row.dataset.go; first = false; renderAll(); window.scrollTo({ top: 0 }); }
+    };
+    v.onkeydown = (e) => { const row = e.target.closest('[data-go]'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); } };
+  }
+
   function renderAll(silent) {
-    renderFresh(); renderTabs();
+    renderLive(); renderTabs();
     const y = window.scrollY;
+    const open = [...document.querySelectorAll('.item.open .iname')].map((n) => n.textContent);
+    if (silent) first = false;
     if (tab === 'geral') renderGeral(); else if (tab === 'ign') renderIgn(); else renderTipo(tab);
-    if (silent) window.scrollTo(0, y);
+    if (silent) { window.scrollTo(0, y); document.querySelectorAll('.item').forEach((it) => { if (open.includes(it.querySelector('.iname')?.textContent)) it.classList.add('open'); }); }
     if (D.meta?.runUrl) { $('#runLink').href = D.meta.runUrl; $('#runLink').hidden = false; }
+    const view = $('#view');
+    if (first) requestAnimationFrame(() => { view.classList.add('ready'); view.classList.remove('boot'); });
+    else { view.classList.add('ready'); view.classList.remove('boot'); }
+    first = false;
     if ($('#call').classList.contains('on')) renderCall();
   }
 
   // ---------- modo call ----------
-  let ci = 0; let skipDone = true;
+  let ci = 0; let skipDone = true; let resetArmed = 0;
   const callList = () => { const call = store.get('espelho.call', {}); const p = pendencias(); return skipDone ? p.filter((x) => !call[x.key]?.ok) : p; };
   function renderCall() {
-    const list = callList(); const call = store.get('espelho.call', {});
-    const total = pendencias().length; const feitos = pendencias().filter((x) => call[x.key]?.ok).length;
+    const list = callList(); const call = store.get('espelho.call', {}); const all = pendencias();
+    const feitos = all.filter((x) => call[x.key]?.ok).length;
     if (ci >= list.length) ci = Math.max(0, list.length - 1);
     const x = list[ci];
     let body;
-    if (!x) body = `<div class="ttl">Tudo conferido ✅</div><p class="muted">${feitos} de ${total} itens marcados.</p>`;
+    if (!x) body = `<div class="ctitle">Tudo conferido</div><p style="color:var(--ink2)">${feitos} de ${all.length} pendências marcadas nesta call.</p>`;
     else if (x.kind === 'int') {
       const i = x.i;
-      body = `<div class="muted">${esc(i.squad || '')} · ${esc(i.demand.name)}</div><div class="ttl">${esc(i.task.name)}</div>
-        <div class="chips"><span class="chip s3">${esc(i.text)}</span></div>
-        <p><a href="${esc(i.task.url)}" target="_blank" rel="noopener">Abrir subtask no ClickUp ↗</a></p>`;
+      body = `<div class="meta" style="margin-top:22px"><span class="tag">${esc(i.squad || '')}</span><span>${esc(i.demand.name)}</span></div>
+        <div class="ctitle">${esc(i.task.name)}</div>
+        <div class="diffs" style="margin-top:14px"><span class="flag">${esc(i.text)}</span></div>
+        <div class="cact"><a class="lnk" href="${esc(i.task.url)}" target="_blank" rel="noopener"><i style="background:var(--cu)"></i>Abrir subtask ${ICON_EXT}</a></div>`;
     } else {
       const r = x.r;
-      body = `<div class="muted">${esc(tipoLabel(r.type))}${r.squad ? ' · ' + esc(r.squad) : ''} · <span class="mono">${esc(r.trackLabel)}</span></div>
-        <div class="ttl">${esc(r.name)}</div>
-        <p>ClickUp: <b>${esc(r.cu?.statusText || '—')}</b> &nbsp;×&nbsp; CRM: <b>${esc(r.crm?.statusText || '—')}</b></p>
-        <div class="chips">${r.chips.map(chip).join('')}</div>
-        <p>${cuLink(r)} ${crmLink(r)}</p>`;
+      const side = (cls, lab, v) => `<div class="side ${v ? cls : 'none'}"><small>${lab}</small><b>${esc(v || 'não existe')}</b></div>`;
+      body = `<div class="meta" style="margin-top:22px"><span class="tag">${esc(tipoLabel(r.type))}${r.squad ? ' · ' + esc(r.squad) : ''}</span>${r.trackLabel !== '—' ? `<code>${esc(r.trackLabel)}</code>` : ''}</div>
+        <div class="ctitle">${esc(r.name)}</div>
+        <div class="cstatus">${side('cu', 'ClickUp diz', r.cu?.statusText)}<span class="cvs">⇄</span>${side('crm', 'CRM diz', r.crm?.statusText)}</div>
+        <div class="diffs">${r.chips.filter((c) => !c.text.startsWith('Status:')).map(diffHtml).join('')}</div>
+        <div class="cact">${links(r)}</div>`;
     }
-    $('#callbox').innerHTML = `
-      <div class="top"><span>Modo call · ${x ? ci + 1 : 0} de ${list.length}${skipDone ? ' pendentes' : ''} · ${feitos}/${total} conferidos</span>
-        <span><label><input type="checkbox" id="cSkip" ${skipDone ? 'checked' : ''}> pular conferidos</label> &nbsp; <button class="btn" id="cClose">Fechar (Esc)</button></span></div>
+    const pctDone = all.length ? (feitos / all.length) * 100 : 100;
+    $('#cbox').innerHTML = `
+      <div class="cbar"><span class="num">${x ? ci + 1 : 0} de ${list.length}</span><div class="prog" aria-hidden="true"><i style="width:${pctDone}%"></i></div><span class="num">${feitos}/${all.length} conferidas</span>
+        <label class="chk"><input type="checkbox" id="cSkip" ${skipDone ? 'checked' : ''}> Esconder conferidas</label>
+        <button class="btn" id="cClose">Fechar <span class="kbd">Esc</span></button></div>
       ${body}
-      ${x ? `<textarea id="cNote" placeholder="📝 Anotação (fica só neste navegador)">${esc(call[x.key]?.note || '')}</textarea>
-      <div class="acts">
-        <button class="btn" id="cPrev">← Anterior</button>
-        <button class="btn primary" id="cOk">${call[x.key]?.ok ? 'Desmarcar' : '✅ Conferido'}</button>
-        <button class="btn" id="cNext">Próximo →</button>
-        <span class="spacer"></span>
-        <button class="btn" id="cReset" title="Apaga as marcações deste navegador">Zerar marcações</button>
-      </div>` : '<div class="acts"><button class="btn" id="cReset">Zerar marcações</button></div>'}`;
+      ${x ? `<textarea id="cNote" placeholder="Anotação da call (fica só neste navegador)">${esc(call[x.key]?.note || '')}</textarea>
+      <div class="cact">
+        <button class="btn" id="cPrev"><span class="kbd">←</span> Anterior</button>
+        <button class="btn go" id="cOk">${call[x.key]?.ok ? 'Desmarcar' : 'Marcar como conferido'} <span class="kbd">Enter</span></button>
+        <button class="btn" id="cNext">Próximo <span class="kbd">→</span></button>
+        <span class="sp"></span>
+        <button class="btn" id="cReset">Zerar marcações</button>
+      </div>` : '<div class="cact"><button class="btn" id="cReset">Zerar marcações</button></div>'}`;
     $('#cClose').onclick = closeCall;
     $('#cSkip').onchange = (e) => { skipDone = e.target.checked; ci = 0; renderCall(); };
-    $('#cReset').onclick = () => { if (confirmReset()) { store.set('espelho.call', {}); ci = 0; renderCall(); renderAll(true); } };
+    $('#cReset').onclick = () => {
+      if (Date.now() - resetArmed < 3000) { store.set('espelho.call', {}); ci = 0; resetArmed = 0; renderCall(); return; }
+      resetArmed = Date.now(); $('#cReset').textContent = 'Clique de novo para zerar';
+    };
     if (!x) return;
     const saveNote = () => { const c = store.get('espelho.call', {}); c[x.key] = { ...(c[x.key] || {}), note: $('#cNote').value, at: Date.now() }; store.set('espelho.call', c); };
     $('#cNote').onchange = saveNote;
@@ -410,41 +649,30 @@
       renderCall();
     };
   }
-  let resetArmed = 0;
-  function confirmReset() { // sem diálogo do navegador: segundo clique em 3 s confirma
-    if (Date.now() - resetArmed < 3000) return true;
-    resetArmed = Date.now(); const b = $('#cReset'); if (b) b.textContent = 'Clique de novo para zerar'; return false;
-  }
-  function openCall() { ci = 0; $('#call').classList.add('on'); renderCall(); }
-  function closeCall() { $('#call').classList.remove('on'); renderAll(true); }
+  function openCall() { ci = 0; $('#call').classList.add('on'); renderCall(); $('#cClose')?.focus(); }
+  function closeCall() { $('#call').classList.remove('on'); first = false; renderAll(true); }
   $('#callBtn').onclick = openCall;
   document.addEventListener('keydown', (e) => {
     if (!$('#call').classList.contains('on') || e.target.tagName === 'TEXTAREA') return;
     if (e.key === 'Escape') closeCall();
     if (e.key === 'ArrowRight') $('#cNext')?.click();
     if (e.key === 'ArrowLeft') $('#cPrev')?.click();
-    if (e.key === 'Enter') $('#cOk')?.click();
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('#cOk')?.click();
   });
 
-  // ---------- CSV ----------
+  // ---------- exportar ----------
   $('#csvBtn').onclick = () => {
     const call = store.get('espelho.call', {});
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const sevTxt = { 3: 'Status/erro', 2: 'Sem par', 1: 'Campo' };
-    const lines = [['Gravidade', 'Tipo', 'Squad', 'Track ID', 'Nome', 'Status ClickUp', 'Status CRM', 'Divergências', 'Link ClickUp', 'Link CRM', 'Conferido', 'Anotação'].map(q).join(';')];
+    const lines = [['Gravidade', 'Esteira', 'Squad', 'Track ID', 'Nome', 'Status ClickUp', 'Status CRM', 'Divergências', 'Link ClickUp', 'Link CRM', 'Conferido', 'Anotação'].map(q).join(';')];
     for (const x of pendencias()) {
       const c = call[x.key] || {};
-      if (x.kind === 'int') {
-        const i = x.i;
-        lines.push([sevTxt[i.sev], i.type ? tipoLabel(i.type) : '', i.squad, '', i.task.name, i.task.status, '', i.text, i.task.url, '', c.ok ? 'sim' : '', c.note].map(q).join(';'));
-      } else {
-        const r = x.r;
-        lines.push([sevTxt[r.severity], tipoLabel(r.type), r.squad, r.trackLabel, r.name, r.cu?.statusText, r.crm?.statusText, r.chips.map((k) => k.text).join(' | '), (r.cu?.links || []).map((l) => l.url).join(' '), r.crm?.url, c.ok ? 'sim' : '', c.note].map(q).join(';'));
-      }
+      if (x.kind === 'int') { const i = x.i; lines.push([SEV[i.sev], i.type ? tipoLabel(i.type) : '', i.squad, '', i.task.name, i.task.status, '', i.text, i.task.url, '', c.ok ? 'sim' : '', c.note].map(q).join(';')); }
+      else { const r = x.r; lines.push([SEV[r.severity], tipoLabel(r.type), r.squad, r.trackLabel, r.name, r.cu?.statusText, r.crm?.statusText, r.chips.map((k) => k.text).join(' | '), (r.cu?.links || []).map((l) => l.url).join(' '), r.crm?.url, c.ok ? 'sim' : '', c.note].map(q).join(';')); }
     }
-    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `divergencias-esteiras-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = `pendencias-esteiras-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
   };
 
   boot();
