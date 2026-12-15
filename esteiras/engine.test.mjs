@@ -101,6 +101,13 @@ test('Ordenação: status errado antes de sem par antes de campo', () => {
   assert.deepEqual(sev, [...sev].sort((a, b) => b - a));
 });
 
+test('Afiliado: ignora qualquer sufixo depois de "<>" (ex.: "<> GEX Experience Group")', () => {
+  const t2 = tasks.map((x) => x.id === 'C1' ? { ...x, fields: { ...x.fields, afiliados: [{ id: 'z', name: 'PR TEAM <> GEX Experience Group' }] } } : x);
+  const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, affiliate_queue: [{ affiliate_name: 'PR TEAM', status: 'A enviar' }] } : x);
+  const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
+  assert.ok(!r.chips.some((c) => c.text.startsWith('Afiliado')));
+});
+
 test('driveId extrai o mesmo ID de formatos diferentes', () => {
   assert.equal(driveId('https://drive.google.com/file/d/1cfHtoWv8ox6_MSaX/view'), driveId('https://drive.google.com/open?id=1cfHtoWv8ox6_MSaX'));
 });

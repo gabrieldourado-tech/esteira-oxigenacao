@@ -52,7 +52,7 @@ export function driveId(url) {
   return m ? (m[1] || m[2] || m[3]) : String(url).trim();
 }
 
-const stripAff = (name) => fold(String(name ?? '').replace(/<>\s*experience group/i, ''));
+const stripAff = (name) => fold(String(name ?? '').replace(/\s*<>.*$/, ''));
 
 /** Classifica uma demanda (task mãe) pelo título; fallback pela Segmentação. */
 export function classifyDemand(title, segmentacao = []) {
@@ -385,7 +385,7 @@ function evaluate(m, children) {
     const filaNomes = crm.fila.map((q) => stripAff(q.affiliate_name));
     for (const a of cu.afiliados || []) {
       if (!filaNomes.includes(stripAff(a.name))) {
-        chips.push({ text: `Afiliado do ClickUp ausente na fila: ${String(a.name).replace(/\s*<>\s*Experience Group/i, '')}`, sev: SEV.CAMPO });
+        chips.push({ text: `Afiliado do ClickUp ausente na fila: ${String(a.name).replace(/\s*<>.*$/, '')}`, sev: SEV.CAMPO });
       }
     }
   }
