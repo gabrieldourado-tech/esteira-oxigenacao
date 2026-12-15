@@ -56,6 +56,9 @@ code,.code{font-family:var(--mono);font-size:12.5px;letter-spacing:.01em;color:v
 .btn:hover{border-color:#3a4562;background:#131a2b}
 .btn.go{background:linear-gradient(180deg,#1f3150,#172640);border-color:#2f4a76}
 .btn svg{opacity:.85}
+.btn.busy svg{animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.btn:disabled{opacity:.7;cursor:default}
 
 /* ---------- navegação ---------- */
 .nav{display:flex;gap:2px;padding:10px 24px 0;overflow-x:auto;border-bottom:1px solid var(--rule)}
@@ -248,7 +251,10 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     </div>
     <div class="live" id="live"></div>
     <div class="sp"></div>
-    <a class="btn" id="runLink" target="_blank" rel="noopener" hidden title="Abre o robô no GitHub para rodar agora">Atualizar agora</a>
+    <button class="btn go" id="syncBtn" title="Lê agora o ClickUp e o Affiliate Center e refaz a conferência">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1M13.5 2.5v3.2h-3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Sincronizar</span>
+    </button>
     <button class="btn" id="csvBtn" title="Baixa a lista de pendências em CSV">Exportar</button>
     <button class="btn" onclick="window.print()">Imprimir</button>
     <button class="btn go" id="callBtn">
@@ -339,8 +345,9 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
   let pendente = false;
   setInterval(async () => {
     if (!D) return;
-    const antes = D.hash;
+    const antes = D.hash; const atual = D;
     try { if (!(await load())) return; } catch { return; }
+    if (D.sources.clickup.at < atual.sources.clickup.at) { D = atual; renderLive(); return; } // o botão já trouxe algo mais novo
     if (D.hash && D.hash === antes) { renderLive(); return; }
     pendente = true; tentarRedesenhar();
   }, 5000);
@@ -619,7 +626,6 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     if (silent) first = false;
     if (tab === 'geral') renderGeral(); else if (tab === 'ign') renderIgn(); else renderTipo(tab);
     if (silent) { window.scrollTo(0, y); document.querySelectorAll('.item').forEach((it) => { if (open.includes(it.querySelector('.iname')?.textContent)) it.classList.add('open'); }); }
-    if (D.meta?.runUrl) { $('#runLink').href = D.meta.runUrl; $('#runLink').hidden = false; }
     const view = $('#view');
     if (first) requestAnimationFrame(() => { view.classList.add('ready'); view.classList.remove('boot'); });
     else { view.classList.add('ready'); view.classList.remove('boot'); }
@@ -695,6 +701,55 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     if (e.key === 'ArrowLeft') $('#cPrev')?.click();
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('#cOk')?.click();
   });
+
+  // ---------- ↻ Sincronizar: lê agora o ClickUp e o Affiliate Center pelo web app do Apps Script ----------
+  const SYNC_URL = 'https://script.google.com/macros/s/AKfycbwdVps3bBQxGFzZK2otBJOH00-_qZW5Ilb7OJhxfkOqmAsZsGw3-mrBCKV0SmEf4rLy/exec';
+  const LISTAS_ESTEIRA = ['901329157823', '901329213413', '901329213562', '1400720000008507', '1400720000008505', '1400720000008506'];
+  const LISTAS = [...LISTAS_ESTEIRA, '901329177364', '901329177473', '901329177474', '901329176656'];
+  async function pinDoPainel() {
+    const k = getKey() || '';
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('espelho:' + k));
+    return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  let syncando = false;
+  async function sincronizar() {
+    if (syncando || !D) return;
+    const btn = $('#syncBtn'); const lbl = btn.querySelector('span');
+    syncando = true; btn.disabled = true; btn.classList.add('busy'); lbl.textContent = 'Sincronizando…';
+    try {
+      if (!D.base) throw new Error('aguarde a próxima leitura do robô');
+      const v = Date.now();
+      const [{ reconcile }, { normalizeTask }, { fromApi }] = await Promise.all([
+        import(`./engine.mjs?v=${v}`), import(`./normalize.mjs?v=${v}`), import(`./crm.mjs?v=${v}`)]);
+      const r = await fetch(SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ acao: 'espelho', pin: await pinDoPainel(), desde: D.sources.clickup.at - 60000 }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.erro || 'falha na leitura');
+      const defs = new Map(Object.entries(D.base.defs || {}));
+      const mapa = new Map(D.base.tasks.map((t) => [t.id, t]));
+      for (const t of j.tasks) {
+        const lista = String(t.list?.id ?? '');
+        if (!LISTAS.includes(lista)) { mapa.delete(t.id); continue; }
+        if (t.parent && LISTAS_ESTEIRA.includes(lista)) continue; // subtask copiada no card da esteira
+        mapa.set(t.id, normalizeTask(t, defs));
+      }
+      const tasks = [...mapa.values()];
+      const crm = j.crm ? j.crm.map(fromApi) : D.base.crm;
+      const res = reconcile({ tasks, crm: crm || [], now: j.agora });
+      D = { ...D, ...res, base: { ...D.base, tasks, crm },
+        sources: { clickup: { ...D.sources.clickup, at: j.agora, modo: 'botão' },
+          crm: { ...D.sources.crm, at: j.crm ? j.agora : D.sources.crm.at, erro: j.crm ? null : (j.crmErro || D.sources.crm.erro) } },
+        hash: 'sync-' + j.agora };
+      first = false; renderAll(true); flash();
+      lbl.textContent = 'Sincronizado ✓';
+    } catch (e) {
+      console.error(e); lbl.textContent = 'Falhou: ' + String(e.message || e).slice(0, 40);
+    } finally {
+      btn.classList.remove('busy'); btn.disabled = false; syncando = false;
+      setTimeout(() => { if (!syncando) lbl.textContent = 'Sincronizar'; }, 4000);
+    }
+  }
+  $('#syncBtn').onclick = sincronizar;
 
   // ---------- exportar ----------
   $('#csvBtn').onclick = () => {

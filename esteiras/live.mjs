@@ -97,6 +97,8 @@ async function rodada() {
     crmPronto = estado.crm.items ? estado.crm : { items: mockFromClickUp(tasks), at: Date.now(), erro: estado.crm.erro };
   }
   const dados = await montar({ tasks, requests: cu.stats().requests - antes, clickupAt: inicio, modo, crmPronto });
+  // base para o botão ↻ Sincronizar do painel refazer a conferência no navegador (dentro do pacote criptografado)
+  dados.base = { tasks, crm: crmPronto?.items || null, defs: Object.fromEntries(estado.defs) };
   dados.hash = createHash('sha1').update(JSON.stringify([dados.rows, dados.internal, dados.scoreboard, dados.ignored, dados.unclassified])).digest('hex').slice(0, 12);
   publicar(JSON.stringify(await encryptJson(dados, process.env.DATA_KEY)));
   if (modo === 'completa' || mudaram) log(`${modo}: ${tasks.length} tasks, ${mudaram} mudaram, ${dados.totals.divergencias} divergências, ${Date.now() - inicio} ms`);
