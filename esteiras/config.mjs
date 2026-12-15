@@ -61,6 +61,8 @@ export const CRM_STATE = {
   'enviado': 'enviado',
   'em teste': 'enviado',
   'controle': 'enviado',
+  'validado': 'enviado',
+  'arquivado': 'arquivado',
 };
 
 export const TIPOS = [

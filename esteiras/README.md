@@ -23,25 +23,13 @@ Embutido no ClickUp (espaço Afiliados → pasta Esteiras → visualização "�
 ## Trocar o CRM de exemplo pelo real
 Quando o dev liberar o endpoint: `ESTEIRAS_CRM_MODE=http`, preencher URL e chave, rodar o workflow. O selo amarelo "CRM = DADOS DE EXEMPLO" some.
 
-### Contrato de leitura (pedido ao dev)
-```
-GET /api/readonly/materials?page=<n>&limit=<n>
-Authorization: Bearer <chave só-leitura>
-→ { generated_at, items: [...], next_page }   (next_page = null na última página)
-
-item: id, type (Ads/Pack|Lead|Microlead|Troca de Pote|Close|Presell|BackRedirect),
-      track_id, pack_number (Ads), name, status (texto exato do CRM),
-      product, niche, copywriter {name,email}, editors [{name,email}],
-      drive_url, files_count,
-      affiliate_queue [{affiliate_id, affiliate_name, status, updated_at}],
-      created_at, completed_at, updated_at (ISO UTC), clickup_task_id, crm_url, archived
-```
-
+### Contrato de leitura
+O pedido completo ao dev (endpoint `/api/espelho/materiais`, campos e perguntas) está em `PROMPT-DEV.md`. O conector que lê esse formato é `crm.mjs` (`fromApi`).
 
 ## Regras que o painel aplica
 - **Casamento:** Tracking ID (campo pode ter vários, separados por vírgula) → senão `clickup_task_id` do CRM → senão "sem par". Ads: pelo número do `[PACKnnn]` no título.
 - PACK em vários cards = 1 material (pack dividido entre editores). Track ID repetido = 1 material.
-- **Em produção (ClickUp):** demanda mãe em pendente, fazendo, ajuste ou revisão, classificada pelo título. Ads, Lead, Microlead e Presell contam N (ex.: "Leva de 20 Novos Ads" = 20).
+- **Em produção (ClickUp):** demanda mãe em pendente, fazendo, ajuste ou revisão, classificada pelo título. Lead e Microlead contam N; leva de Ads e leva de Presell contam 1 (igual ao CRM).
 - **Equivalência:** demanda aberta = CRM Em produção · "materiais prontos" = Disponível com afiliado em "A enviar" · "enviado pros afiliados" = Enviado/Em teste/Controle e nada em "A enviar" · Presell/BackRedirect devem estar enviados.
 - **Checagem interna:** subtask aberta, sem filhas, sem responsável (Instituto Experience não conta), nas demandas. Subtasks copiadas dentro dos cards das esteiras são ignoradas.
 - **Ignorados (cinza):** Lead/Microlead/Troca sem Tracking (legado), Ads sem PACK, Closes na esteira de Troca criados antes de 11/12/2026 18h, levas de Ads tipo "Variações".

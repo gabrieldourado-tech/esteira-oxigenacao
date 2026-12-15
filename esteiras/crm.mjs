@@ -12,20 +12,53 @@ export async function loadCrm({ mode = 'mock', url, apiKey, tasks, fetchImpl = f
 
 async function loadHttp({ url, apiKey, fetchImpl }) {
   if (!url) throw new Error('CRM_URL ausente');
-  const items = [];
-  let page = 0;
-  for (; page < 500; page++) {
-    const u = new URL('/api/readonly/materials', url);
-    u.searchParams.set('page', String(page));
-    u.searchParams.set('limit', '500');
+  const itens = [];
+  for (let pagina = 0; pagina < 200; pagina++) {
+    const u = new URL('/api/espelho/materiais', url);
+    u.searchParams.set('pagina', String(pagina));
     const res = await fetchImpl(u, { headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' } });
     if (!res.ok) throw new Error(`CRM GET ${u.pathname} -> ${res.status}`);
     const data = await res.json();
-    items.push(...(data.items || []));
-    if (data.next_page === null || data.next_page === undefined) break;
-    page = Number(data.next_page) - 1;
+    itens.push(...(data.itens || []));
+    if (data.proxima_pagina === null || data.proxima_pagina === undefined) break;
+    pagina = Number(data.proxima_pagina) - 1;
   }
-  return items;
+  return itens.map(fromApi);
+}
+
+/** Converte um item do endpoint /api/espelho/materiais (contrato combinado com o dev) para o formato do motor. */
+export function fromApi(x) {
+  const tipo = fold(x.tipo);
+  const categoria = fold(x.categoria);
+  let esteira = null;
+  if (tipo === 'pack') esteira = 'ads';
+  else if (tipo === 'presell') esteira = 'presell';
+  else if (tipo === 'backredirect') esteira = 'backredirect';
+  else if (categoria === 'troca_de_pote') esteira = 'troca';
+  else if (Number(x.close) >= 2) esteira = 'close';
+  else if (tipo === 'microlead') esteira = 'microlead';
+  else if (tipo === 'lead') esteira = 'lead';
+  const pessoa = (p) => (p ? { name: p.nome, email: p.email || null } : null);
+  return {
+    id: x.id,
+    type: tipo === 'pack' ? 'Ads/Pack' : x.tipo,
+    esteira,
+    fora_do_escopo: x.nutricao === false || tipo === 'oferta_producao' || categoria === 'ofertas_producao',
+    track_id: x.track_id || null,
+    pack_number: x.pack_numero ?? null,
+    name: x.nome,
+    status: x.status,
+    product: x.produto || null,
+    niche: x.nicho || null,
+    copywriter: pessoa((x.copy || [])[0]),
+    editors: (x.editores || []).map(pessoa),
+    drive_url: x.drive_url || x.pasta_drive_url || null,
+    files_count: x.qtd_arquivos ?? null,
+    affiliate_queue: (x.afiliados || []).map((a) => ({ affiliate_id: a.id, affiliate_name: a.nome, status: a.status })),
+    clickup_task_id: x.clickup_task_id || null,
+    crm_url: x.url || (x.id ? `https://affiliatecenter.replit.app/materials?material=${x.id}` : null),
+    archived: fold(x.status) === 'arquivado',
+  };
 }
 
 const TYPE_LABEL = { ads: 'Ads/Pack', lead: 'Lead', microlead: 'Microlead', troca: 'Troca de Pote', close: 'Close', presell: 'Presell', backredirect: 'BackRedirect' };

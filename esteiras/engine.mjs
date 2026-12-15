@@ -200,17 +200,27 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     if (!cls) { if (emProducao) unclassified.push(brief(t)); continue; }
     if (cls.variacoes) { ignored.push({ reason: 'Ads tipo Variações (sem item Em produção no CRM)', task: brief(t), type: 'ads' }); continue; }
     if (!emProducao) continue;
-    producaoCU[cls.type] += cls.n;
+    // Unidade igual à do CRM: leva de Ads e leva de Presell = 1 item "Em produção"; Lead/Microlead = N
+    const unidades = ['ads', 'presell'].includes(cls.type) ? 1 : cls.n;
+    producaoCU[cls.type] += unidades;
 
     const keys = splitTracking(t.fields?.tracking);
     const targets = keys.length ? keys : [`TASK:${t.id}`];
     for (const k of targets) {
       const m = getMat(k, cls.type);
-      m.demands.push({ ...t, squad: DEMANDAS[t.listId], n: cls.n });
+      m.demands.push({ ...t, squad: DEMANDAS[t.listId], n: unidades });
     }
   }
 
   // 3) CRM: casa por Track ID; senão pela task de origem; senão "só no CRM"
+  // tipo de cada demanda e "subtask -> demanda mãe" (o CRM às vezes aponta a subtask de produção)
+  const demandType = new Map();
+  for (const t of tasks) {
+    if (t.parentId || !DEMANDAS[t.listId]) continue;
+    const c = classifyDemand(t.name, t.fields?.segmentacao);
+    if (c && !c.variacoes) demandType.set(t.id, c.type);
+  }
+  const topDemand = (id) => { const t = byId.get(String(id)); return t && DEMANDAS[t.listId] ? topOf(t).id : null; };
   const taskKeyIndex = new Map(); // task id -> material key
   for (const m of materials.values()) {
     for (const c of m.cards) taskKeyIndex.set(c.id, m.key);
@@ -218,13 +228,15 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
   }
   const producaoCRM = Object.fromEntries(TIPOS.map((x) => [x.id, 0]));
   for (const it of crm) {
-    if (it.archived) continue;
-    const type = normCrmType(it.type);
+    if (it.archived || it.fora_do_escopo || crmState(it.status) === 'arquivado') continue;
+    const top = it.clickup_task_id ? topDemand(it.clickup_task_id) : null;
+    const type = (top && demandType.get(top)) || it.esteira || normCrmType(it.type);
     if (crmState(it.status) === 'producao' && type) producaoCRM[type] += 1;
-    let key = it.type && normCrmType(it.type) === 'ads' && it.pack_number != null
+    let key = normCrmType(it.type) === 'ads' && it.pack_number != null
       ? `PACK${Number(it.pack_number)}` : trackKey(it.track_id);
     if (!key || !materials.has(key)) {
-      const viaTask = it.clickup_task_id && taskKeyIndex.get(String(it.clickup_task_id));
+      const id = it.clickup_task_id && String(it.clickup_task_id);
+      const viaTask = id && (taskKeyIndex.get(id) || (top && taskKeyIndex.get(top)));
       if (viaTask) key = viaTask;
     }
     if (!key) key = `CRM:${it.id}`;
@@ -266,7 +278,7 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
 function normCrmType(t) {
   const s = fold(t).replace(/[^a-z]/g, '');
   if (!s) return null;
-  if (s.startsWith('ads') || s === 'pack' || s === 'adspack') return 'ads';
+  if (s.startsWith('ads') || s.startsWith('pack')) return 'ads';
   if (s.startsWith('microlead')) return 'microlead';
   if (s.startsWith('lead')) return 'lead';
   if (s.startsWith('troca')) return 'troca';
@@ -366,15 +378,17 @@ function evaluate(m, children) {
         chips.push({ text: `Produto: ${cu.produto} × ${crm.produto}`, sev: SEV.CAMPO });
       }
     }
-    if (cu.nicho && crm.nicho && singular(cu.nicho) !== singular(crm.nicho)) {
+    const a = singular(cu.nicho); const b = singular(crm.nicho);
+    if (cu.nicho && crm.nicho && a !== b && !a.includes(b) && !b.includes(a)) { // "Memory" = "Memory Loss", "Lung" = "Lungs"
       chips.push({ text: `Nicho: ${cu.nicho} × ${crm.nicho}`, sev: SEV.CAMPO });
     }
     if (cu.copy.length && crm.copy.length && !crm.copy.some((c) => cu.copy.some((x) => samePerson(c, x)))) {
       chips.push({ text: `Copywriter: ${personList(cu.copy)} × ${personList(crm.copy)}`, sev: SEV.CAMPO });
     }
     if (cu.editores.length && crm.editores.length) {
-      const fora = crm.editores.filter((e) => !cu.editores.some((x) => samePerson(e, x)));
-      if (fora.length) chips.push({ text: `Editor: ${personList(cu.editores)} × ${personList(crm.editores)}`, sev: SEV.CAMPO });
+      // só acusa quando não há NENHUM editor em comum (o CRM às vezes lista o copy junto como editor)
+      const comum = crm.editores.some((e) => cu.editores.some((x) => samePerson(e, x)));
+      if (!comum) chips.push({ text: `Editor: ${personList(cu.editores)} × ${personList(crm.editores)}`, sev: SEV.CAMPO });
     }
     if (cu.drive && crm.drive && driveId(cu.drive) !== driveId(crm.drive)) {
       chips.push({ text: 'Drive diferente', sev: SEV.CAMPO });

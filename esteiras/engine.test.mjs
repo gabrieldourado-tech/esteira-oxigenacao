@@ -31,9 +31,9 @@ test('Classificação das demandas pelos títulos reais', () => {
   assert.equal(c('Leva de 10 Variações de Ads').variacoes, true);
 });
 
-test('Em produção: microleads contam N, ads contam N por leva; standby não conta', () => {
+test('Em produção: microleads contam N; leva de Ads conta 1 (igual ao CRM); standby não conta', () => {
   assert.deepEqual(out.scoreboard.microlead.producao, { cu: 2, crm: 2 });
-  assert.deepEqual(out.scoreboard.ads.producao, { cu: 20, crm: 20 });
+  assert.deepEqual(out.scoreboard.ads.producao, { cu: 1, crm: 1 });
   assert.equal(out.scoreboard.troca.producao.cu, 0); // D4 está em standby
 });
 
@@ -106,6 +106,19 @@ test('Afiliado: ignora qualquer sufixo depois de "<>" (ex.: "<> GEX Experience G
   const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, affiliate_queue: [{ affiliate_name: 'PR TEAM', status: 'A enviar' }] } : x);
   const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
   assert.ok(!r.chips.some((c) => c.text.startsWith('Afiliado')));
+});
+
+test('Close: CRM registra como Lead e aponta a subtask; casa com a demanda e conta como Close', () => {
+  assert.deepEqual(out.scoreboard.close.producao, { cu: 1, crm: 1 });
+  assert.equal(out.rows.find((r) => r.key === 'TASK:DC').crm.statusText, 'Em produção');
+  assert.ok(!out.rows.some((r) => r.key === 'MT001-OLD')); // arquivado não entra
+});
+
+test('Nicho: "Memory" no ClickUp = "Memory Loss" no CRM', () => {
+  const t2 = tasks.map((x) => x.id === 'C1' ? { ...x, fields: { ...x.fields, nicho: 'Memory' } } : x);
+  const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, niche: 'Memory Loss' } : x);
+  const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
+  assert.ok(!r.chips.some((c) => c.text.startsWith('Nicho')));
 });
 
 test('driveId extrai o mesmo ID de formatos diferentes', () => {

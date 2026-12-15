@@ -32,6 +32,10 @@ export const tasks = [
   t({ id: 'D1a2', parentId: 'D1a', listId: S4, name: '🎥 Editar Vídeos', status: 'não executar', statusType: 'open', assignees: [INSTITUTO] }), // erro: sem responsável real
   t({ id: 'D1a3', parentId: 'D1a', listId: S4, name: '📋 Subir no CRM', status: 'feito', statusType: 'closed', assignees: [] }), // fechada: ok
 
+  // Demanda S1: Novo Close (o CRM registra como Lead "Close 2" e aponta a SUBTASK de produção)
+  t({ id: 'DC', listId: S1, name: '🎬 Novo Close [NeuroZen][VSL1][L1][CL2]', status: 'pendente', statusType: 'custom', assignees: [INSTITUTO] }),
+  t({ id: 'DCs', parentId: 'DC', listId: S1, name: '✍️ Produzir Copy', status: 'pendente', statusType: 'custom', assignees: [TITTO] }),
+
   // Demanda S1: Leva de 20 Ads (sem Tracking)
   t({ id: 'D2', listId: S1, name: '🔔 Leva de 20 Novos Ads [Sodatide] [Sem Famosos]', status: 'pendente', statusType: 'custom', assignees: [INSTITUTO] }),
   // Demanda S1 fora do escopo de material
@@ -77,8 +81,8 @@ export const tasks = [
 export const crm = [
   { id: 'c1', type: 'Microlead', track_id: 'MT487-MMH-VT-VSL10-L1-ML1-CL1', status: 'Em produção', product: 'MemoHoney', copywriter: { name: 'Titto' } },
   { id: 'c2', type: 'Microlead', track_id: 'MT488-MMH-VT-VSL10-L1-ML2-CL1', status: 'Em produção', product: 'MMH', copywriter: { name: 'Titto' } },
-  // 20 ads em produção ligadas à demanda D2 pela task de origem
-  ...Array.from({ length: 20 }, (_, i) => ({ id: `ad${i}`, type: 'Ads/Pack', status: 'Em produção', clickup_task_id: 'D2' })),
+  // a leva de 20 ads é UM item "Em produção" no CRM, ligado à demanda D2 pela task de origem
+  { id: 'ad0', type: 'Ads/Pack', status: 'Em produção', clickup_task_id: 'D2' },
   { id: 'c3', type: 'Lead', track_id: 'MT473-EHB-TL-VSL1-L5-CL1', status: 'Disponível', product: 'HoneyBreath', niche: 'Lungs',
     copywriter: { name: 'Titto', email: 'tittocopywriter@gmail.com' },
     drive_url: 'https://drive.google.com/open?id=1cfHtoWv8ox6_MSaXF8nk4GDiAi2pCXzO', files_count: 1,
@@ -87,4 +91,6 @@ export const crm = [
     editors: [{ name: 'Rapha' }], affiliate_queue: [{ affiliate_name: 'Pareto', status: 'A enviar' }] },
   { id: 'c5', type: 'Lead', track_id: 'MT413-SRT-BD-VSL1-L14-CL1', status: 'Controle', affiliate_queue: [{ affiliate_name: 'X', status: 'Enviado' }] },
   { id: 'c6', type: 'Close', track_id: 'MT999-ZZZ-CL1', status: 'Disponível' },
+  { id: 'c7', type: 'Lead', track_id: 'MT479-NZN-VT-VSL1-L1-CL2', status: 'Em produção', clickup_task_id: 'DCs' },
+  { id: 'c8', type: 'Lead', track_id: 'MT001-OLD', status: 'Arquivado' },
 ];

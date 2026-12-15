@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encryptJson, decryptJson } from './crypto.mjs';
 import { createClickUp } from './clickup.mjs';
-import { mockFromClickUp } from './crm.mjs';
+import { mockFromClickUp, fromApi } from './crm.mjs';
 import { reconcile } from './engine.mjs';
 import { tasks } from './fixtures-tasks.mjs';
 
@@ -35,4 +35,20 @@ test('CRM de exemplo é cópia do ClickUp: não inventa divergência de CRM', ()
   const out = reconcile({ tasks, crm });
   const inventadas = out.rows.flatMap((r) => r.chips).filter((c) => /^(Só no CRM|Só no ClickUp|Copywriter|Drive|Produto|Nicho|Editor|Quantidade)/.test(c.text));
   assert.deepEqual(inventadas, []);
+});
+
+test('Contrato do dev: fromApi classifica a esteira e filtra fora do escopo', () => {
+  const base = { id: 'of_1', nome: 'x', status: 'Enviado', nutricao: true };
+  assert.equal(fromApi({ ...base, tipo: 'pack', pack_numero: 107 }).esteira, 'ads');
+  assert.equal(fromApi({ ...base, tipo: 'lead', categoria: 'troca_de_pote', close: 2 }).esteira, 'troca');
+  assert.equal(fromApi({ ...base, tipo: 'lead', categoria: 'leads_microleads', close: 2 }).esteira, 'close');
+  assert.equal(fromApi({ ...base, tipo: 'microlead', categoria: 'leads_microleads', close: 1 }).esteira, 'microlead');
+  assert.equal(fromApi({ ...base, tipo: 'presell' }).esteira, 'presell');
+  assert.equal(fromApi({ ...base, tipo: 'oferta_producao' }).fora_do_escopo, true);
+  assert.equal(fromApi({ ...base, tipo: 'lead', nutricao: false }).fora_do_escopo, true);
+  assert.equal(fromApi({ ...base, tipo: 'lead', status: 'Arquivado' }).archived, true);
+  assert.equal(fromApi({ ...base, tipo: 'lead' }).crm_url, 'https://affiliatecenter.replit.app/materials?material=of_1');
+  const a = fromApi({ ...base, tipo: 'lead', afiliados: [{ id: 'w', nome: 'Wahaha', status: 'A enviar' }], copy: [{ nome: 'Vinicius Rosendo' }] });
+  assert.deepEqual(a.affiliate_queue, [{ affiliate_id: 'w', affiliate_name: 'Wahaha', status: 'A enviar' }]);
+  assert.equal(a.copywriter.name, 'Vinicius Rosendo');
 });
