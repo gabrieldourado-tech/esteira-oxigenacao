@@ -13,7 +13,11 @@ export function createClickUp({ token, minIntervalMs = 2000, fetchImpl = fetch, 
 
   async function get(path, params = {}) {
     const url = new URL(BASE + path);
-    for (const [k, v] of Object.entries(params)) if (v !== undefined) url.searchParams.set(k, String(v));
+    for (const [k, v] of Object.entries(params)) {
+      if (v === undefined) continue;
+      if (Array.isArray(v)) v.forEach((x) => url.searchParams.append(k, String(x)));
+      else url.searchParams.set(k, String(v));
+    }
     for (let attempt = 0; attempt < 6; attempt++) {
       const wait = last + minIntervalMs - Date.now();
       if (wait > 0) await sleep(wait);
@@ -52,5 +56,18 @@ export function createClickUp({ token, minIntervalMs = 2000, fetchImpl = fetch, 
     return data.fields || [];
   }
 
-  return { get, listTasks, listFields, stats: () => ({ requests }) };
+  /** Só o que mudou desde `sinceMs` nas listas dadas (inclui fechadas e subtasks). 1 pedido por 100 tasks. */
+  async function updatedSince(workspaceId, listIds, sinceMs) {
+    const all = [];
+    for (let page = 0; page < 50; page++) {
+      const data = await get(`/team/${workspaceId}/task`, {
+        page, subtasks: true, include_closed: true, date_updated_gt: Math.floor(sinceMs), 'list_ids[]': listIds,
+      });
+      all.push(...(data.tasks || []));
+      if (data.last_page || (data.tasks || []).length < 100) break;
+    }
+    return all;
+  }
+
+  return { get, listTasks, listFields, updatedSince, stats: () => ({ requests }) };
 }

@@ -52,3 +52,14 @@ test('Contrato do dev: fromApi classifica a esteira e filtra fora do escopo', ()
   assert.deepEqual(a.affiliate_queue, [{ affiliate_id: 'w', affiliate_name: 'Wahaha', status: 'A enviar' }]);
   assert.equal(a.copywriter.name, 'Vinicius Rosendo');
 });
+
+test('ClickUp: updatedSince manda list_ids[] repetido e date_updated_gt', async () => {
+  let seen;
+  const fakeFetch = async (url) => { seen = new URL(url); return { status: 200, ok: true, headers: new Map(), json: async () => ({ tasks: [], last_page: true }) }; };
+  const cu = createClickUp({ token: 'x', minIntervalMs: 0, fetchImpl: fakeFetch });
+  await cu.updatedSince('3076960', ['1', '2'], 1234.7);
+  assert.equal(seen.pathname, '/api/v2/team/3076960/task');
+  assert.deepEqual(seen.searchParams.getAll('list_ids[]'), ['1', '2']);
+  assert.equal(seen.searchParams.get('date_updated_gt'), '1234');
+  assert.equal(seen.searchParams.get('include_closed'), 'true');
+});

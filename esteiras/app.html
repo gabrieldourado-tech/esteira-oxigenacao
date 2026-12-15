@@ -45,6 +45,9 @@ code,.code{font-family:var(--mono);font-size:12.5px;letter-spacing:.01em;color:v
 .dot.stale{background:var(--hot);box-shadow:none;animation:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,227,181,.55)}70%{box-shadow:0 0 0 9px rgba(95,227,181,0)}100%{box-shadow:0 0 0 0 rgba(95,227,181,0)}}
 .src{display:inline-flex;align-items:center;gap:6px}
+.clock{font-size:17px;font-weight:400;letter-spacing:.02em;color:var(--ink);padding:3px 10px;border:1px solid var(--rule2);border-radius:9px;background:var(--deck)}
+.live.flash .clock{animation:flash 1.2s var(--ease)}
+@keyframes flash{0%{border-color:var(--ok);box-shadow:0 0 0 3px rgba(95,227,181,.25)}100%{border-color:var(--rule2);box-shadow:none}}
 .src i{width:7px;height:7px;border-radius:2px;display:inline-block}
 .mock{font-size:12.5px;padding:4px 10px;border-radius:999px;color:#2a1a00;background:var(--warm);font-weight:500}
 .sp{flex:1}
@@ -269,7 +272,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const STALE_MIN = 20;
+  const STALE_MIN = 2;
   const STAGES = [['producao', 'Em produção'], ['pronto', 'Prontos'], ['enviado', 'Enviados']];
   const SEV = { 3: 'Status errado', 2: 'Sem par', 1: 'Campo diferente' };
   let D = null; let tab = 'geral'; let sevFilter = 0; let first = true;
@@ -289,22 +292,35 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   }
   const REPO = 'gabrieldourado-tech/esteira-oxigenacao'; const RAMO = 'dados-esteiras';
-  const chaveMinuto = (ms) => new Date(ms).toISOString().slice(0, 16).replace(/[-T:]/g, '');
+  // O robô publica a cada 10 s um arquivo s-<bloco>.json (nome novo foge do cache do GitHub).
+  const SLOT = 10000; let ultimoSlot = null;
+  const BASE = `https://raw.githubusercontent.com/${REPO}/${RAMO}/`;
+  async function tentar(nome) { try { const r = await fetch(BASE + nome + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) return await r.text(); } catch {} return null; }
   async function baixar() {
-    const base = `https://raw.githubusercontent.com/${REPO}/${RAMO}/`;
-    for (let k = 0; k <= 12; k++) {
-      try { const r = await fetch(base + `m-${chaveMinuto(Date.now() - k * 6e4)}.json`, { cache: 'no-store' }); if (r.ok) return await r.text(); } catch {}
+    const atual = Math.floor(Date.now() / SLOT);
+    if (ultimoSlot === null) {
+      for (let ini = atual; ini > atual - 72; ini -= 12) {
+        const slots = Array.from({ length: 12 }, (_, i) => ini - i);
+        const res = await Promise.all(slots.map((x) => tentar(`s-${x}.json`)));
+        const i = res.findIndex(Boolean);
+        if (i >= 0) { ultimoSlot = slots[i]; return res[i]; }
+      }
+      const t = await tentar('esteiras-data.json');
+      if (!t) throw new Error('O robô ainda não publicou os dados. Tente de novo em alguns minutos.');
+      return t;
     }
-    const r = await fetch(base + 'esteiras-data.json', { cache: 'no-store' });
-    if (!r.ok) throw new Error('O robô ainda não publicou os dados. Tente de novo em alguns minutos.');
-    return await r.text();
+    for (let x = atual; x > ultimoSlot; x--) { const t = await tentar(`s-${x}.json`); if (t) { ultimoSlot = x; return t; } }
+    return null; // nada novo desde a última olhada
   }
   async function load() {
-    if (new URLSearchParams(location.search).has('plain')) { D = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); return; }
+    if (new URLSearchParams(location.search).has('plain')) { D = await (await fetch('data.json?t=' + Date.now(), { cache: 'no-store' })).json(); return true; }
     const k = getKey();
     if (!k) throw Object.assign(new Error(''), { lock: true });
-    const env = JSON.parse(await baixar());
+    const txt = await baixar();
+    if (!txt) return false;
+    const env = JSON.parse(txt);
     try { D = await decrypt(env, k); } catch { throw Object.assign(new Error('Essa chave não abre o painel. Confira o link.'), { lock: true }); }
+    return true;
   }
   async function boot() {
     try {
@@ -318,7 +334,24 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
   }
   $('#keyBtn').onclick = () => { store.set('espelho.k', $('#keyIn').value.trim()); boot(); };
   $('#keyIn').onkeydown = (e) => { if (e.key === 'Enter') $('#keyBtn').click(); };
-  setInterval(async () => { try { await load(); renderAll(true); } catch {} }, 60000);
+  // Busca dados novos a cada 5 s. Só redesenha a tela se algo mudou de verdade,
+  // e espera se a pessoa estiver digitando (busca, anotação) ou com um seletor aberto.
+  let pendente = false;
+  setInterval(async () => {
+    if (!D) return;
+    const antes = D.hash;
+    try { if (!(await load())) return; } catch { return; }
+    if (D.hash && D.hash === antes) { renderLive(); return; }
+    pendente = true; tentarRedesenhar();
+  }, 5000);
+  function tentarRedesenhar() {
+    if (!pendente) return;
+    const ativo = document.activeElement;
+    if (ativo && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ativo.tagName)) return;
+    pendente = false; renderAll(true); flash();
+  }
+  document.addEventListener('focusout', () => setTimeout(tentarRedesenhar, 50));
+  function flash() { const el = $('#live'); if (!el || REDUCED) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
   setInterval(renderLive, 1000);
 
   // ---------- utilidades ----------
@@ -358,9 +391,11 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     if (!D) return;
     const s = D.sources; const lim = STALE_MIN * 6e4;
     const st = Date.now() - s.clickup.at > lim || Date.now() - s.crm.at > lim;
-    $('#live').innerHTML = `<span class="dot ${st ? 'stale' : ''}" aria-hidden="true"></span>
+    const relogio = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date());
+    $('#live').innerHTML = `<span class="clock num" aria-label="Hora atual">${relogio}</span>
+      <span class="dot ${st ? 'stale' : ''}" aria-hidden="true"></span>
       <span>${st ? 'Atualização atrasada' : 'Ao vivo'}</span>
-      <span class="src"><i style="background:var(--cu)"></i>ClickUp há ${ago(s.clickup.at)}</span>
+      <span class="src"><i style="background:var(--cu)"></i>ClickUp verificado há ${ago(s.clickup.at)}</span>
       <span class="src"><i style="background:var(--crm)"></i>CRM há ${ago(s.crm.at)}</span>
       ${s.crm.mode === 'mock' ? '<span class="mock" title="Até o dev liberar o acesso, o CRM é simulado a partir do ClickUp">CRM de exemplo</span>' : ''}`;
   }
@@ -375,7 +410,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     const s = D.sources; const lim = STALE_MIN * 6e4; const bad = [];
     if (Date.now() - s.clickup.at > lim) bad.push(`o ClickUp não atualiza há ${ago(s.clickup.at)}`);
     if (Date.now() - s.crm.at > lim) bad.push(`o CRM não atualiza há ${ago(s.crm.at)}`);
-    return bad.length ? `<div class="alert">Atenção: ${bad.join(' e ')}. Rode o robô em "Atualizar agora".</div>` : '';
+    return bad.length ? `<div class="alert">Atenção: ${bad.join(' e ')}. O robô pode estar fora do horário (6h à meia-noite) ou parado: veja em "Atualizar agora".</div>` : '';
   }
 
   // ---------- espelho ----------
@@ -593,13 +628,14 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
   }
 
   // ---------- modo call ----------
-  let ci = 0; let skipDone = true; let resetArmed = 0;
+  let ci = 0; let skipDone = true; let resetArmed = 0; let callKey = null;
   const callList = () => { const call = store.get('espelho.call', {}); const p = pendencias(); return skipDone ? p.filter((x) => !call[x.key]?.ok) : p; };
   function renderCall() {
     const list = callList(); const call = store.get('espelho.call', {}); const all = pendencias();
     const feitos = all.filter((x) => call[x.key]?.ok).length;
+    if (callKey) { const i = list.findIndex((y) => y.key === callKey); if (i >= 0) ci = i; } // dados novos não trocam o item da tela
     if (ci >= list.length) ci = Math.max(0, list.length - 1);
-    const x = list[ci];
+    const x = list[ci]; callKey = x ? x.key : null;
     let body;
     if (!x) body = `<div class="ctitle">Tudo conferido</div><p style="color:var(--ink2)">${feitos} de ${all.length} pendências marcadas nesta call.</p>`;
     else if (x.kind === 'int') {
@@ -632,7 +668,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
         <button class="btn" id="cReset">Zerar marcações</button>
       </div>` : '<div class="cact"><button class="btn" id="cReset">Zerar marcações</button></div>'}`;
     $('#cClose').onclick = closeCall;
-    $('#cSkip').onchange = (e) => { skipDone = e.target.checked; ci = 0; renderCall(); };
+    $('#cSkip').onchange = (e) => { skipDone = e.target.checked; ci = 0; callKey = null; renderCall(); };
     $('#cReset').onclick = () => {
       if (Date.now() - resetArmed < 3000) { store.set('espelho.call', {}); ci = 0; resetArmed = 0; renderCall(); return; }
       resetArmed = Date.now(); $('#cReset').textContent = 'Clique de novo para zerar';
@@ -640,16 +676,16 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     if (!x) return;
     const saveNote = () => { const c = store.get('espelho.call', {}); c[x.key] = { ...(c[x.key] || {}), note: $('#cNote').value, at: Date.now() }; store.set('espelho.call', c); };
     $('#cNote').onchange = saveNote;
-    $('#cPrev').onclick = () => { saveNote(); ci = Math.max(0, ci - 1); renderCall(); };
-    $('#cNext').onclick = () => { saveNote(); ci = Math.min(list.length - 1, ci + 1); renderCall(); };
+    $('#cPrev').onclick = () => { saveNote(); ci = Math.max(0, ci - 1); callKey = null; renderCall(); };
+    $('#cNext').onclick = () => { saveNote(); ci = Math.min(list.length - 1, ci + 1); callKey = null; renderCall(); };
     $('#cOk').onclick = () => {
       saveNote(); const c = store.get('espelho.call', {}); const was = c[x.key]?.ok;
       c[x.key] = { ...(c[x.key] || {}), ok: !was, at: Date.now() }; store.set('espelho.call', c);
       if (!was && !skipDone) ci = Math.min(list.length - 1, ci + 1);
-      renderCall();
+      callKey = null; renderCall();
     };
   }
-  function openCall() { ci = 0; $('#call').classList.add('on'); renderCall(); $('#cClose')?.focus(); }
+  function openCall() { ci = 0; callKey = null; $('#call').classList.add('on'); renderCall(); $('#cClose')?.focus(); }
   function closeCall() { $('#call').classList.remove('on'); first = false; renderAll(true); }
   $('#callBtn').onclick = openCall;
   document.addEventListener('keydown', (e) => {

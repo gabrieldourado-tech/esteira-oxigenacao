@@ -40,7 +40,11 @@ export async function gerar({ env = process.env, fonte = 'clickup' } = {}) {
   if (fonte === 'demo') ({ tasks } = await import('./fixtures-demo.mjs'));
   else if (fonte === 'fixtures') ({ tasks } = await import('./fixtures-tasks.mjs'));
   else ({ tasks, requests } = await loadClickUp(env));
-  const clickupAt = Date.now();
+  return montar({ tasks, requests, clickupAt: Date.now(), env });
+}
+
+/** CRM + conferência + pacote final, a partir das tasks já normalizadas. */
+export async function montar({ tasks, requests = 0, clickupAt = Date.now(), env = process.env, modo = 'completa' }) {
 
   const crmMode = env.CRM_MODE || 'mock';
   const crm = await loadCrm({ mode: crmMode, url: env.CRM_URL, apiKey: env.CRM_API_KEY, tasks });
@@ -48,11 +52,11 @@ export async function gerar({ env = process.env, fonte = 'clickup' } = {}) {
 
   const result = reconcile({ tasks, crm, now: Date.now() });
   const repo = env.GITHUB_REPOSITORY;
-  log(`ok: ${tasks.length} tasks, ${crm.length} itens CRM (${crmMode}), ${result.totals.divergencias} divergências, ${requests} requisições`);
+  if (modo === 'completa') log(`ok: ${tasks.length} tasks, ${crm.length} itens CRM (${crmMode}), ${result.totals.divergencias} divergências, ${requests} requisições`);
   return {
     ...result,
     tipos: TIPOS,
-    sources: { clickup: { at: clickupAt, tasks: tasks.length, requests }, crm: { at: crmAt, mode: crmMode, items: crm.length } },
+    sources: { clickup: { at: clickupAt, tasks: tasks.length, requests, modo }, crm: { at: crmAt, mode: crmMode, items: crm.length } },
     meta: { workspace: WORKSPACE_ID, runUrl: repo ? `${env.GITHUB_SERVER_URL || 'https://github.com'}/${repo}/actions/workflows/esteiras-ao-vivo.yml` : null },
   };
 }
