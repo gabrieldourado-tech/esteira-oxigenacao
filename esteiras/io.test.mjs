@@ -29,9 +29,10 @@ test('ClickUp: só GET, pagina até last_page e espera em 429', async () => {
   assert.equal(calls.length, 3);
 });
 
-test('CRM de exemplo é coerente e gera algumas divergências', () => {
+test('CRM de exemplo é cópia do ClickUp: não inventa divergência de CRM', () => {
   const crm = mockFromClickUp(tasks);
   assert.ok(crm.length > 5);
   const out = reconcile({ tasks, crm });
-  assert.ok(out.rows.some((r) => r.chips.some((c) => c.text === 'Só no CRM')));
+  const inventadas = out.rows.flatMap((r) => r.chips).filter((c) => /^(Só no CRM|Só no ClickUp|Copywriter|Drive|Produto|Nicho|Editor|Quantidade)/.test(c.text));
+  assert.deepEqual(inventadas, []);
 });
