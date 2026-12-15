@@ -1,0 +1,46 @@
+name: Espelho das Esteiras ao vivo (5 em 5 minutos)
+
+# Confere ClickUp × CRM (Affiliate Center) das esteiras de Nutrição. SOMENTE LEITURA.
+# O robô fica ligado das 6h à meia-noite (Fortaleza) e relê tudo a cada 5 minutos,
+# publicando os dados criptografados no branch "dados-esteiras". O GitHub encerra cada turno em 6h;
+# no fim ele se religa. O agendamento de hora em hora é só uma rede de segurança caso ele pare.
+on:
+  schedule:
+    - cron: '47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: esteiras-ao-vivo
+  cancel-in-progress: false
+
+jobs:
+  ao-vivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Testes do motor de conferência
+        run: node --test esteiras/*.test.mjs
+      - name: Robô ao vivo
+        run: node esteiras/live.mjs
+        env:
+          CLICKUP_TOKEN: ${{ secrets.CLICKUP_TOKEN }}
+          DATA_KEY: ${{ secrets.ESTEIRAS_DATA_KEY }}
+          CRM_MODE: ${{ vars.ESTEIRAS_CRM_MODE || 'mock' }}
+          CRM_URL: ${{ vars.ESTEIRAS_CRM_URL }}
+          CRM_API_KEY: ${{ secrets.ESTEIRAS_CRM_API_KEY }}
+          DURACAO_MIN: '340'
+      - name: Religar o robô para o próximo turno
+        if: always()
+        run: |
+          H=$(TZ=America/Fortaleza date +%-H)
+          if [ "$H" -ge 6 ]; then gh workflow run esteiras-ao-vivo.yml --ref main; else echo "Fora do horário, o agendamento religa às 6h"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
