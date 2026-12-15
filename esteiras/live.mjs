@@ -12,7 +12,7 @@ import { ESTEIRAS, DEMANDAS, WORKSPACE_ID } from './config.mjs';
 import { createClickUp } from './clickup.mjs';
 import { normalizeTask } from './normalize.mjs';
 import { montar } from './sync.mjs';
-import { loadCrm } from './crm.mjs';
+import { loadCrm, mockFromClickUp } from './crm.mjs';
 import { encryptJson } from './crypto.mjs';
 
 const MIN = 60e3;
@@ -81,15 +81,20 @@ async function rodada() {
   const tasks = [...estado.raw.values()].filter((t) => !seen.has(t.id) && seen.add(t.id)).map((t) => normalizeTask(t, estado.defs));
   let crmPronto = null;
   if (CRM_MODE === 'http') {
-    if (!estado.crm || Date.now() - estado.crm.at > CRM_CADA) {
-      try {
-        estado.crm = { items: await loadCrm({ mode: 'http', url: process.env.CRM_URL, apiKey: process.env.CRM_API_KEY }), at: Date.now() };
-      } catch (e) {
-        console.error('CRM falhou:', e.message);
-        if (!estado.crm) throw e; // sem nenhuma leitura ainda: não publica dado falso
+    if (!estado.crm || estado.crm.erro || Date.now() - estado.crm.at > CRM_CADA) {
+      if (Date.now() - (estado.crmTentativa || 0) >= (estado.crm?.erro ? CRM_CADA : 0)) {
+        estado.crmTentativa = Date.now();
+        try {
+          estado.crm = { items: await loadCrm({ mode: 'http', url: process.env.CRM_URL, apiKey: process.env.CRM_API_KEY }), at: Date.now() };
+        } catch (e) {
+          console.error('CRM falhou:', e.message);
+          // mantém a última leitura boa; se nunca leu, segue só com o ClickUp e avisa na tela
+          if (!estado.crm || estado.crm.erro) estado.crm = { items: null, at: 0, erro: e.message };
+          else estado.crm.erroRecente = e.message;
+        }
       }
     }
-    crmPronto = estado.crm;
+    crmPronto = estado.crm.items ? estado.crm : { items: mockFromClickUp(tasks), at: Date.now(), erro: estado.crm.erro };
   }
   const dados = await montar({ tasks, requests: cu.stats().requests - antes, clickupAt: inicio, modo, crmPronto });
   dados.hash = createHash('sha1').update(JSON.stringify([dados.rows, dados.internal, dados.scoreboard, dados.ignored, dados.unclassified])).digest('hex').slice(0, 12);

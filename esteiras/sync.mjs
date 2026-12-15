@@ -56,7 +56,7 @@ export async function montar({ tasks, requests = 0, clickupAt = Date.now(), env 
   return {
     ...result,
     tipos: TIPOS,
-    sources: { clickup: { at: clickupAt, tasks: tasks.length, requests, modo }, crm: { at: crmAt, mode: crmMode, items: crm.length } },
+    sources: { clickup: { at: clickupAt, tasks: tasks.length, requests, modo }, crm: { at: crmAt, mode: crmMode, items: crm.length, erro: crmPronto?.erro || null } },
     meta: { workspace: WORKSPACE_ID, runUrl: repo ? `${env.GITHUB_SERVER_URL || 'https://github.com'}/${repo}/actions/workflows/esteiras-ao-vivo.yml` : null },
   };
 }

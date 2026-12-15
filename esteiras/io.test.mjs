@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encryptJson, decryptJson } from './crypto.mjs';
 import { createClickUp } from './clickup.mjs';
-import { mockFromClickUp, fromApi } from './crm.mjs';
+import { mockFromClickUp, fromApi, limparChave } from './crm.mjs';
 import { reconcile } from './engine.mjs';
 import { tasks } from './fixtures-tasks.mjs';
 
@@ -63,4 +63,8 @@ test('ClickUp: updatedSince manda list_ids[] repetido e date_updated_gt', async 
   assert.deepEqual(seen.searchParams.getAll('list_ids[]'), ['1', '2']);
   assert.equal(seen.searchParams.get('date_updated_gt'), '1234');
   assert.equal(seen.searchParams.get('include_closed'), 'true');
+});
+
+test('Chave do CRM: aceita com prefixo, Bearer, aspas e espaços', () => {
+  for (const k of ['abc123', ' abc123\n', 'ESPELHO_READ_KEY=abc123', 'Bearer abc123', '"abc123"', 'ESPELHO_READ_KEY= abc123 ']) assert.equal(limparChave(k), 'abc123');
 });

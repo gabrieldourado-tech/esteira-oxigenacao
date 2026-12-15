@@ -10,8 +10,15 @@ export async function loadCrm({ mode = 'mock', url, apiKey, tasks, fetchImpl = f
   return mockFromClickUp(tasks);
 }
 
+/** Aceita a chave colada de vários jeitos: "abc", "ESPELHO_READ_KEY=abc", "Bearer abc", com espaços ou aspas. */
+export function limparChave(k) {
+  return String(k || '').trim().replace(/^[A-Z_]+\s*=\s*/, '').replace(/^Bearer\s+/i, '').replace(/^["']|["']$/g, '').trim();
+}
+
 async function loadHttp({ url, apiKey, fetchImpl }) {
   if (!url) throw new Error('CRM_URL ausente');
+  apiKey = limparChave(apiKey);
+  if (!apiKey) throw new Error('Falta o segredo ESTEIRAS_CRM_API_KEY');
   const itens = [];
   for (let pagina = 0; pagina < 200; pagina++) {
     const u = new URL('/api/espelho/materiais', url);

@@ -397,7 +397,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
       <span>${st ? 'Atualização atrasada' : 'Ao vivo'}</span>
       <span class="src"><i style="background:var(--cu)"></i>ClickUp verificado há ${ago(s.clickup.at)}</span>
       <span class="src"><i style="background:var(--crm)"></i>CRM há ${ago(s.crm.at)}</span>
-      ${s.crm.mode === 'mock' ? '<span class="mock" title="Até o dev liberar o acesso, o CRM é simulado a partir do ClickUp">CRM de exemplo</span>' : ''}`;
+      ${s.crm.erro ? `<span class="mock" style="background:var(--hot);color:#fff" title="${esc(s.crm.erro)}">CRM fora do ar: comparando com cópia do ClickUp</span>` : s.crm.mode === 'mock' ? '<span class="mock" title="Até o dev liberar o acesso, o CRM é simulado a partir do ClickUp">CRM de exemplo</span>' : ''}`;
   }
   function renderTabs() {
     const cnt = (id) => D.rows.filter((r) => r.type === id && r.chips.length).length + D.internal.filter((i) => i.type === id).length;
