@@ -96,7 +96,7 @@ const cardState = (status) => {
   return 'outro';
 };
 
-export const crmState = (status) => CRM_STATE[fold(status)] || 'outro';
+export const crmState = (status) => CRM_STATE[fold(status)] || CRM_STATE[fold(status).normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || 'outro';
 
 const STATE_LABEL = { producao: 'Em produção', pronto: 'Pronto', enviado: 'Enviado', outro: 'Outro', parado: 'Parado' };
 
@@ -227,20 +227,25 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     for (const d of m.demands) taskKeyIndex.set(d.id, m.key);
   }
   const producaoCRM = Object.fromEntries(TIPOS.map((x) => [x.id, 0]));
+  const linkErrado = new Set();
   for (const it of crm) {
     if (it.archived || it.fora_do_escopo || crmState(it.status) === 'arquivado') continue;
     const top = it.clickup_task_id ? topDemand(it.clickup_task_id) : null;
-    const type = (top && demandType.get(top)) || it.esteira || normCrmType(it.type);
+    // a esteira dita pelo próprio CRM vale primeiro; a da demanda do ClickUp só completa quando o CRM não diz
+    const type = it.esteira || (top && demandType.get(top)) || normCrmType(it.type);
     if (crmState(it.status) === 'producao' && type) producaoCRM[type] += 1;
     let key = normCrmType(it.type) === 'ads' && it.pack_number != null
       ? `PACK${Number(it.pack_number)}` : trackKey(it.track_id);
     if (!key || !materials.has(key)) {
       const id = it.clickup_task_id && String(it.clickup_task_id);
       const viaTask = id && (taskKeyIndex.get(id) || (top && taskKeyIndex.get(top)));
-      if (viaTask) key = viaTask;
+      const tipoAlvo = viaTask && materials.get(viaTask)?.type;
+      if (viaTask && (!type || !tipoAlvo || tipoAlvo === type)) key = viaTask;
+      else if (viaTask) { linkErrado.add(`CRM:${it.id}`); key = null; }
     }
     if (!key) key = `CRM:${it.id}`;
     getMat(key, type).crm.push(it);
+    if (linkErrado.has(key)) materials.get(key).chips.push({ text: 'No CRM, o link "Task no ClickUp" aponta para uma demanda de outro tipo', sev: SEV.SEM_PAR });
   }
 
   // 4) Avalia cada material

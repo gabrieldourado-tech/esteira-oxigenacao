@@ -45,6 +45,7 @@ test('Contrato do dev: fromApi classifica a esteira e filtra fora do escopo', ()
   assert.equal(fromApi({ ...base, tipo: 'microlead', categoria: 'leads_microleads', close: 1 }).esteira, 'microlead');
   assert.equal(fromApi({ ...base, tipo: 'presell' }).esteira, 'presell');
   assert.equal(fromApi({ ...base, tipo: 'oferta_producao' }).fora_do_escopo, true);
+  assert.equal(fromApi({ ...base, tipo: 'oferta', categoria: null }).fora_do_escopo, true);
   assert.equal(fromApi({ ...base, tipo: 'lead', nutricao: false }).fora_do_escopo, true);
   assert.equal(fromApi({ ...base, tipo: 'lead', status: 'Arquivado' }).archived, true);
   assert.equal(fromApi({ ...base, tipo: 'lead' }).crm_url, 'https://affiliatecenter.replit.app/materials?material=of_1');

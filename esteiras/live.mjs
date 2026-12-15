@@ -1,6 +1,6 @@
 // Robô ao vivo do Espelho das Esteiras (mesmo padrão da Torre e da Central AOV).
 // Fica ligado ~5h40 (o workflow religa), das 6h à meia-noite (Fortaleza):
-//   - a cada 10 s pergunta ao ClickUp SÓ o que mudou (1–2 pedidos) e relê o CRM;
+//   - a cada 10 s pergunta ao ClickUp SÓ o que mudou (1–2 pedidos); o CRM real é relido a cada 1 min;
 //   - a cada 10 min faz a leitura completa (pega tasks apagadas ou movidas);
 //   - publica os dados CRIPTOGRAFADOS no branch "dados-esteiras":
 //       esteiras-data.json + s-<bloco de 10 s>.json (nome novo a cada publicação, foge do cache do GitHub).
@@ -12,12 +12,14 @@ import { ESTEIRAS, DEMANDAS, WORKSPACE_ID } from './config.mjs';
 import { createClickUp } from './clickup.mjs';
 import { normalizeTask } from './normalize.mjs';
 import { montar } from './sync.mjs';
+import { loadCrm } from './crm.mjs';
 import { encryptJson } from './crypto.mjs';
 
 const MIN = 60e3;
 const CICLO = 10e3;
 const SLOT = 10e3;
 const COMPLETA_CADA = 10 * MIN;
+const CRM_CADA = 60e3; // CRM real: 1 leitura por minuto, para não pesar no servidor do Affiliate Center
 const DURACAO = Number(process.env.DURACAO_MIN || 340) * MIN;
 const RAMO = 'dados-esteiras';
 const GUARDAR = 18; // últimos 18 arquivos s-*.json no branch (3 min), caso o GitHub demore a enxergar o mais novo
@@ -28,7 +30,8 @@ const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 const LISTAS = [...Object.keys(ESTEIRAS), ...Object.keys(DEMANDAS)];
 const cu = createClickUp({ token: process.env.CLICKUP_TOKEN, minIntervalMs: 1000, log });
-const estado = { raw: new Map(), defs: new Map(), ultimaCompleta: 0, ultimaLeitura: 0, publicados: [] };
+const estado = { raw: new Map(), defs: new Map(), ultimaCompleta: 0, ultimaLeitura: 0, publicados: [], crm: null };
+const CRM_MODE = process.env.CRM_MODE || 'mock';
 
 async function leituraCompleta() {
   const raw = new Map();
@@ -76,7 +79,19 @@ async function rodada() {
   estado.ultimaLeitura = inicio;
   const seen = new Set();
   const tasks = [...estado.raw.values()].filter((t) => !seen.has(t.id) && seen.add(t.id)).map((t) => normalizeTask(t, estado.defs));
-  const dados = await montar({ tasks, requests: cu.stats().requests - antes, clickupAt: inicio, modo });
+  let crmPronto = null;
+  if (CRM_MODE === 'http') {
+    if (!estado.crm || Date.now() - estado.crm.at > CRM_CADA) {
+      try {
+        estado.crm = { items: await loadCrm({ mode: 'http', url: process.env.CRM_URL, apiKey: process.env.CRM_API_KEY }), at: Date.now() };
+      } catch (e) {
+        console.error('CRM falhou:', e.message);
+        if (!estado.crm) throw e; // sem nenhuma leitura ainda: não publica dado falso
+      }
+    }
+    crmPronto = estado.crm;
+  }
+  const dados = await montar({ tasks, requests: cu.stats().requests - antes, clickupAt: inicio, modo, crmPronto });
   dados.hash = createHash('sha1').update(JSON.stringify([dados.rows, dados.internal, dados.scoreboard, dados.ignored, dados.unclassified])).digest('hex').slice(0, 12);
   publicar(JSON.stringify(await encryptJson(dados, process.env.DATA_KEY)));
   if (modo === 'completa' || mudaram) log(`${modo}: ${tasks.length} tasks, ${mudaram} mudaram, ${dados.totals.divergencias} divergências, ${Date.now() - inicio} ms`);

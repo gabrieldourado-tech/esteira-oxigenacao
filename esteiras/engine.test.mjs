@@ -121,6 +121,22 @@ test('Nicho: "Memory" no ClickUp = "Memory Loss" no CRM', () => {
   assert.ok(!r.chips.some((c) => c.text.startsWith('Nicho')));
 });
 
+test('Status do CRM: "Não testado" e "Não validado" contam como enviado', async () => {
+  const { crmState } = await import('./engine.mjs');
+  assert.equal(crmState('Não testado'), 'enviado');
+  assert.equal(crmState('Não validado'), 'enviado');
+  assert.equal(crmState('Validado'), 'enviado');
+});
+
+test('Link do ClickUp errado no CRM (aponta demanda de outro tipo) não casa e vira aviso', () => {
+  const crm2 = [...crm, { id: 'px', type: 'presell', esteira: 'presell', name: 'Leva de 2 Novas Presells [Olicept]', status: 'Em produção', clickup_task_id: 'D1a' }];
+  const o = reconcile({ tasks, crm: crm2 });
+  const r = o.rows.find((x) => x.key === 'CRM:px');
+  assert.ok(r && r.chips.some((c) => c.text.includes('outro tipo')));
+  assert.equal(o.scoreboard.presell.producao.crm, 1);
+  assert.deepEqual(o.rows.find((x) => x.key === 'MT487-MMH-VT-VSL10-L1-ML1-CL1').chips, []);
+});
+
 test('driveId extrai o mesmo ID de formatos diferentes', () => {
   assert.equal(driveId('https://drive.google.com/file/d/1cfHtoWv8ox6_MSaX/view'), driveId('https://drive.google.com/open?id=1cfHtoWv8ox6_MSaX'));
 });

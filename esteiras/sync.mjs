@@ -44,11 +44,11 @@ export async function gerar({ env = process.env, fonte = 'clickup' } = {}) {
 }
 
 /** CRM + conferência + pacote final, a partir das tasks já normalizadas. */
-export async function montar({ tasks, requests = 0, clickupAt = Date.now(), env = process.env, modo = 'completa' }) {
+export async function montar({ tasks, requests = 0, clickupAt = Date.now(), env = process.env, modo = 'completa', crmPronto = null }) {
 
   const crmMode = env.CRM_MODE || 'mock';
-  const crm = await loadCrm({ mode: crmMode, url: env.CRM_URL, apiKey: env.CRM_API_KEY, tasks });
-  const crmAt = Date.now();
+  const crm = crmPronto ? crmPronto.items : await loadCrm({ mode: crmMode, url: env.CRM_URL, apiKey: env.CRM_API_KEY, tasks });
+  const crmAt = crmPronto ? crmPronto.at : Date.now();
 
   const result = reconcile({ tasks, crm, now: Date.now() });
   const repo = env.GITHUB_REPOSITORY;

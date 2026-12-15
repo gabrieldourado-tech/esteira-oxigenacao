@@ -43,7 +43,8 @@ export function fromApi(x) {
     id: x.id,
     type: tipo === 'pack' ? 'Ads/Pack' : x.tipo,
     esteira,
-    fora_do_escopo: x.nutricao === false || tipo === 'oferta_producao' || categoria === 'ofertas_producao',
+    // fora: o que não é Nutrição, Ofertas de Produção e as VSLs comuns (tipo "oferta", sem categoria)
+    fora_do_escopo: x.nutricao === false || ['oferta', 'oferta_producao'].includes(tipo) || categoria === 'ofertas_producao',
     track_id: x.track_id || null,
     pack_number: x.pack_numero ?? null,
     name: x.nome,
