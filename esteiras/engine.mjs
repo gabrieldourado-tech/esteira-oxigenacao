@@ -212,6 +212,24 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     }
   }
 
+  // 2b) Mesmo material com e sem o "MTnnn-" no ClickUp (ex.: "SRT-BD-VSL1-L12-CL1" e "MT411-SRT-BD-VSL1-L12-CL1"): junta num só
+  {
+    const comMT = new Map();
+    for (const k of materials.keys()) if (/^MT\d+-/.test(k)) {
+      const sx = k.replace(/^MT\d+-/, '');
+      comMT.set(sx, comMT.has(sx) ? null : k); // null = ambíguo
+    }
+    for (const [k, m] of [...materials.entries()]) {
+      if (/^(MT\d+-|PACK|TASK:|CRM:)/.test(k)) continue;
+      const alvo = comMT.get(k);
+      if (!alvo) continue;
+      const dst = materials.get(alvo);
+      dst.cards.push(...m.cards); dst.demands.push(...m.demands);
+      dst.chips.push(...m.chips.filter((c) => !dst.chips.some((d) => d.text === c.text)));
+      materials.delete(k);
+    }
+  }
+
   // 3) CRM: casa por Track ID; senão pela task de origem; senão "só no CRM"
   // tipo de cada demanda e "subtask -> demanda mãe" (o CRM às vezes aponta a subtask de produção)
   const demandType = new Map();

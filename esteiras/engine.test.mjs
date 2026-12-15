@@ -155,6 +155,15 @@ test('Track sem "MTnnn" no ClickUp casa com o do CRM; CRM antigo sem par vira le
   assert.ok(o.ignored.some((i) => i.task.id === 'z2'));
 });
 
+test('ClickUp com o mesmo material com e sem "MTnnn-" vira uma linha só', () => {
+  const t2 = [...tasks,
+    { id: 'Y1', listId: '901329213413', name: 'A [MT411-SRT-BD-VSL1-L12-CL1]', url: 'u1', parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: 1, assignees: [], fields: { tracking: 'MT411-SRT-BD-VSL1-L12-CL1', segmentacao: ['Lead'], afiliados: [], copywriter: [] } },
+    { id: 'Y2', listId: '901329213413', name: 'A [$29]', url: 'u2', parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: 1, assignees: [], fields: { tracking: 'SRT-BD-VSL1-L12-CL1', segmentacao: ['Lead'], afiliados: [], copywriter: [] } }];
+  const o = reconcile({ tasks: t2, crm: [...crm, { id: 'y', type: 'lead', esteira: 'lead', track_id: 'MT411-SRT-BD-VSL1-L12-CL1', status: 'Enviado' }] });
+  assert.equal(o.rows.find((r) => r.key === 'MT411-SRT-BD-VSL1-L12-CL1').cu.links.length, 2);
+  assert.ok(!o.rows.some((r) => r.key === 'SRT-BD-VSL1-L12-CL1'));
+});
+
 test('driveId extrai o mesmo ID de formatos diferentes', () => {
   assert.equal(driveId('https://drive.google.com/file/d/1cfHtoWv8ox6_MSaX/view'), driveId('https://drive.google.com/open?id=1cfHtoWv8ox6_MSaX'));
 });
