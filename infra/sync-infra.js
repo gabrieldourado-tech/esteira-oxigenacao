@@ -292,6 +292,23 @@ async function rodada(estado = {}, opts = {}) {
       if (fimImpl) { const h = Math.round(((fimImpl - edicao_fim) / 36e5) * 10) / 10; if (h >= 0) lead_impl_h = h; }
     }
     const rev_h = feita(t) && minRev > 0 ? Math.round((minRev / 60) * 10) / 10 : null;
+    // tasks práticas (sem edição): conta de quando a task ficou liberada até o feito.
+    // liberada = a mais tarde entre a criação e a data de início (se a task não foi feita antes dela);
+    // o tempo em status de espera (não executar, standby, esperando, aguardando, bloqueado) é descontado.
+    let lib_em = null, espera_h = null, lead_pratica_h = null;
+    const fimT = fim(t), criadoT = num(t.date_created), inicioT = num(t.start_date);
+    if (!tem_edicao && feita(t) && fimT && criadoT) {
+      lib_em = inicioT && inicioT > criadoT && inicioT <= fimT ? inicioT : criadoT;
+      const ESPERA = /n[aã]o execut|do not exec|stand ?bye?|esperando|aguard|bloque/;
+      let esperaMs = 0;
+      for (const h of hist) {
+        if (!ESPERA.test(h.s) || !h.desde) continue;
+        const ini = h.desde, fimE = h.desde + (tempos[h.s] || 0) * 60e3;
+        esperaMs += Math.max(0, Math.min(fimE, fimT) - Math.max(ini, lib_em));
+      }
+      espera_h = Math.round((esperaMs / 36e5) * 10) / 10;
+      lead_pratica_h = Math.max(0, Math.round(((fimT - lib_em - esperaMs) / 36e5) * 10) / 10);
+    }
     const lista = t.list && t.list.name;
     const pasta = t.folder && t.folder.name;
     const espaco = t.space && t.space.id;
@@ -312,6 +329,7 @@ async function rodada(estado = {}, opts = {}) {
       ajuste_em,
       n_comentarios: (c.coms || []).length,
       edicao_fim, lead_edicao_h, tem_edicao, antes_da_edicao, rev_em, lead_impl_h, rev_h,
+      lib_em, espera_h, lead_pratica_h,
     }));
   }
 
