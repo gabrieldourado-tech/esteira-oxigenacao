@@ -92,3 +92,12 @@ export const NICHO_EQUIV = {
   'joint': 'joint pain',
   'hair loss': 'hair loss',
 };
+
+// Afiliado com nomes diferentes no ClickUp e no Affiliate Center (só para comparar)
+export const AFILIADO_EQUIV = {
+  'grupo lds': 'lds',
+};
+
+// Legado definido na conferência (15/12/2026): fica em "Legado e exceções", fora do confronto.
+// Casa pelo Track ID/PACK exato ou pelo começo do código (ex.: "MT137" pega "MT137-NST-…").
+export const LEGADO_MANUAL = ['PACK14', 'PACK35', 'MT137', 'MT470', 'OLV-OT-VSL1-L1'];

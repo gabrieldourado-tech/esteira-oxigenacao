@@ -7,7 +7,7 @@
 
 import {
   ESTEIRAS, DEMANDAS, DEMANDA_EM_PRODUCAO, ESTEIRA_PRONTO, ESTEIRA_ENVIADO,
-  INSTITUTO_EXPERIENCE_ID, CLOSE_CUTOFF_MS, CRM_STATE, TIPOS, SEV, NICHO_EQUIV,
+  INSTITUTO_EXPERIENCE_ID, CLOSE_CUTOFF_MS, CRM_STATE, TIPOS, SEV, NICHO_EQUIV, AFILIADO_EQUIV, LEGADO_MANUAL,
 } from './config.mjs';
 
 // ---------- utilidades ----------
@@ -52,7 +52,21 @@ export function driveId(url) {
   return m ? (m[1] || m[2] || m[3]) : String(url).trim();
 }
 
-const stripAff = (name) => fold(String(name ?? '').replace(/\s*<>.*$/, ''));
+const stripAff = (name) => { const n = fold(String(name ?? '').replace(/\s*<>.*$/, '')); return AFILIADO_EQUIV[n] || n; };
+const legadoManual = (key) => LEGADO_MANUAL.some((x) => key === x || key.startsWith(x + '-'));
+
+/** Criativos únicos de um pack: sem 16x9 e sem arquivo repetido (mesmo AD ou mesmo nome). */
+export function criativosUnicos(arquivos) {
+  const vistos = new Set();
+  for (const a of arquivos || []) {
+    const nome = String(a?.nome ?? a ?? '');
+    if (!nome || /16\s*[x:×]\s*9/i.test(nome)) continue;
+    const ad = nome.match(/\bAD\s*0*(\d+)\b/i);
+    const chave = ad ? `AD${Number(ad[1])}` : fold(nome).replace(/\.[a-z0-9]{2,4}$/, '').replace(/\s*(\(\d+\)|- ?c[oó]pia|copy)\s*$/i, '').replace(/[^a-z0-9]/g, '');
+    vistos.add(chave);
+  }
+  return vistos.size;
+}
 
 /** Classifica uma demanda (task mãe) pelo título; fallback pela Segmentação. */
 export function classifyDemand(title, segmentacao = []) {
@@ -212,24 +226,6 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     }
   }
 
-  // 2b) Mesmo material com e sem o "MTnnn-" no ClickUp (ex.: "SRT-BD-VSL1-L12-CL1" e "MT411-SRT-BD-VSL1-L12-CL1"): junta num só
-  {
-    const comMT = new Map();
-    for (const k of materials.keys()) if (/^MT\d+-/.test(k)) {
-      const sx = k.replace(/^MT\d+-/, '');
-      comMT.set(sx, comMT.has(sx) ? null : k); // null = ambíguo
-    }
-    for (const [k, m] of [...materials.entries()]) {
-      if (/^(MT\d+-|PACK|TASK:|CRM:)/.test(k)) continue;
-      const alvo = comMT.get(k);
-      if (!alvo) continue;
-      const dst = materials.get(alvo);
-      dst.cards.push(...m.cards); dst.demands.push(...m.demands);
-      dst.chips.push(...m.chips.filter((c) => !dst.chips.some((d) => d.text === c.text)));
-      materials.delete(k);
-    }
-  }
-
   // 3) CRM: casa por Track ID; senão pela task de origem; senão "só no CRM"
   // tipo de cada demanda e "subtask -> demanda mãe" (o CRM às vezes aponta a subtask de produção)
   const demandType = new Map();
@@ -246,12 +242,6 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
   }
   const producaoCRM = Object.fromEntries(TIPOS.map((x) => [x.id, 0]));
   const linkErrado = new Set();
-  const sufixos = new Map(); const sufixoRepetido = new Set();
-  for (const k of materials.keys()) {
-    const sx = k.replace(/^MT\d+-/, '');
-    if (sufixos.has(sx) && sufixos.get(sx) !== k) sufixoRepetido.add(sx); else sufixos.set(sx, k);
-  }
-  for (const sx of sufixoRepetido) sufixos.delete(sx);
   // início de cada esteira no ClickUp: material do CRM mais antigo que isso e sem par é legado
   const inicioEsteira = {};
   for (const t of tasks) {
@@ -267,10 +257,6 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     if (crmState(it.status) === 'producao' && type) producaoCRM[type] += 1;
     let key = normCrmType(it.type) === 'ads' && it.pack_number != null
       ? `PACK${Number(it.pack_number)}` : trackKey(it.track_id);
-    if (key && !materials.has(key)) { // "MT411-SRT-BD-…" no CRM × "SRT-BD-…" no ClickUp (cards antigos sem o MTnnn)
-      const viaSufixo = sufixos.get(key.replace(/^MT\d+-/, ''));
-      if (viaSufixo) key = viaSufixo;
-    }
     if (!key || !materials.has(key)) {
       const id = it.clickup_task_id && String(it.clickup_task_id);
       const viaTask = id && (taskKeyIndex.get(id) || (top && taskKeyIndex.get(top)));
@@ -285,13 +271,25 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
 
   // 4) Avalia cada material
   const rows = [];
+  const crmBrief = (x) => ({ id: x.id, name: x.name, url: x.crm_url, status: x.status });
   for (const m of materials.values()) {
+    if (legadoManual(m.key)) {
+      const t = m.cards[0] || m.demands[0];
+      ignored.push({ reason: 'Legado definido na conferência', type: m.type, task: t ? brief(t) : crmBrief(m.crm[0]) });
+      continue;
+    }
     if (!m.cards.length && !m.demands.length && m.crm.length && !linkErrado.has(m.key)) {
-      const criado = Date.parse(m.crm[0].created_at || '');
+      const x = m.crm[0];
+      const semCopy = !(x.copywriter && x.copywriter.name);
+      const semEditor = !(x.editors || []).some((e) => e && e.name);
+      if (semCopy || semEditor) {
+        ignored.push({ reason: 'Legado do CRM: sem card no ClickUp e sem copy/editor', type: m.type, task: crmBrief(x) });
+        continue;
+      }
+      const criado = Date.parse(x.created_at || '');
       const ini = inicioEsteira[m.type];
       if (ini && criado && criado < ini) {
-        ignored.push({ reason: 'Material do CRM anterior à esteira do ClickUp (legado)', type: m.type,
-          task: { id: m.crm[0].id, name: m.crm[0].name, url: m.crm[0].crm_url, status: m.crm[0].status } });
+        ignored.push({ reason: 'Material do CRM anterior à esteira do ClickUp (legado)', type: m.type, task: crmBrief(x) });
         continue;
       }
     }
@@ -369,7 +367,10 @@ function evaluate(m, children) {
       editores,
       afiliados: f.afiliados || [],
       drive: f.drive || null,
-      qtd: f.quantidade ?? null,
+      // Ads: soma a quantidade de todos os cards do mesmo PACK
+      qtd: type === 'ads' && m.cards.length
+        ? (m.cards.some((c) => c.fields?.quantidade != null) ? m.cards.reduce((s, c) => s + (Number(c.fields?.quantidade) || 0), 0) : null)
+        : (f.quantidade ?? null),
     });
   }
 
@@ -389,7 +390,8 @@ function evaluate(m, children) {
       editores: it.editors || [],
       fila,
       drive: it.drive_url || null,
-      qtd: it.files_count ?? null,
+      // Ads: criativos únicos (sem 16x9 e sem repetidos); só compara quando o CRM manda a lista de arquivos
+      qtd: type === 'ads' ? (Array.isArray(it.arquivos) ? criativosUnicos(it.arquivos) : null) : (it.files_count ?? null),
     };
   }
 

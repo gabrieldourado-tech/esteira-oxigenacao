@@ -90,7 +90,7 @@ export const crm = [
   { id: 'c4', type: 'Ads/Pack', track_id: 'P136', pack_number: 136, status: 'Disponível', product: 'HoneyBreath', niche: 'Lung', files_count: 27,
     editors: [{ name: 'Rapha' }], affiliate_queue: [{ affiliate_name: 'Pareto', status: 'A enviar' }] },
   { id: 'c5', type: 'Lead', track_id: 'MT413-SRT-BD-VSL1-L14-CL1', status: 'Controle', affiliate_queue: [{ affiliate_name: 'X', status: 'Enviado' }] },
-  { id: 'c6', type: 'Close', track_id: 'MT999-ZZZ-CL1', status: 'Disponível' },
+  { id: 'c6', type: 'Close', track_id: 'MT999-ZZZ-CL1', status: 'Disponível', copywriter: { name: 'Allan Brandão' }, editors: [{ name: 'Matheus Aguiar' }] },
   { id: 'c7', type: 'Lead', track_id: 'MT479-NZN-VT-VSL1-L1-CL2', status: 'Em produção', clickup_task_id: 'DCs' },
   { id: 'c8', type: 'Lead', track_id: 'MT001-OLD', status: 'Arquivado' },
 ];

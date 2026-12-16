@@ -70,7 +70,7 @@ test('Track ID repetido = 1 material, sem erro', () => {
 });
 
 test('Exceções vão para ignorados, sem contar como erro', () => {
-  const ids = out.ignored.map((i) => i.task.id).sort();
+  const ids = out.ignored.map((i) => i.task.id).filter((id) => tasks.some((t) => t.id === id)).sort();
   assert.deepEqual(ids, ['H1', 'L1', 'L2']);
   assert.ok(!out.rows.some((r) => ['H1', 'L1', 'L2'].some((id) => r.cu?.links.some((l) => l.url.endsWith(id)))));
 });
@@ -144,24 +144,50 @@ test('Nomenclatura: e-mails diferentes com mesmo nome = mesma pessoa; nicho Reju
   assert.ok(!r.chips.some((c) => /^(Nicho|Produto|Copywriter)/.test(c.text)), JSON.stringify(r.chips));
 });
 
-test('Track sem "MTnnn" no ClickUp casa com o do CRM; CRM antigo sem par vira legado', () => {
-  const t2 = [...tasks, { id: 'Z1', listId: '901329213413', name: 'Sugar Reset [SRT-BD-VSL1-L12-CL1]', url: 'u', parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: Date.parse('2026-10-01'), assignees: [], fields: { tracking: 'SRT-BD-VSL1-L12-CL1', segmentacao: ['Lead'], afiliados: [], copywriter: [] } }];
-  const crm2 = [...crm,
-    { id: 'z1', type: 'lead', esteira: 'lead', track_id: 'MT411-SRT-BD-VSL1-L12-CL1', status: 'Enviado', created_at: '2026-10-01T00:00:00Z' },
-    { id: 'z2', type: 'lead', esteira: 'lead', track_id: 'MT100-OLD-X', status: 'Validado', created_at: '2026-01-01T00:00:00Z' }];
-  const o = reconcile({ tasks: t2, crm: crm2 });
-  assert.ok(o.rows.find((r) => r.key === 'SRT-BD-VSL1-L12-CL1').crm);
-  assert.ok(!o.rows.some((r) => r.key === 'MT100-OLD-X'));
-  assert.ok(o.ignored.some((i) => i.task.id === 'z2'));
+const card = (id, tracking, extra = {}) => ({ id, listId: '901329213413', name: id, url: 'u-' + id, parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: Date.parse('2026-11-01'), assignees: [], ...extra, fields: { tracking, segmentacao: ['Lead'], afiliados: [], copywriter: [], ...(extra.fields || {}) } });
+const crmItem = (id, track, extra = {}) => ({ id, type: 'lead', esteira: 'lead', track_id: track, status: 'Enviado', copywriter: { name: 'Allan Brandão' }, editors: [{ name: 'Rapha' }], created_at: '2026-12-01T00:00:00Z', ...extra });
+
+test('Regra 1: só pareia pelo Track ID completo com MT; código sem MT nunca casa', () => {
+  const o = reconcile({ tasks: [...tasks, card('Y2', 'SRT-BD-VSL1-L12-CL1')], crm: [...crm, crmItem('y', 'MT411-SRT-BD-VSL1-L12-CL1')] });
+  assert.ok(o.rows.find((r) => r.key === 'SRT-BD-VSL1-L12-CL1').chips.some((c) => c.text === 'Só no ClickUp'));
+  assert.ok(o.rows.find((r) => r.key === 'MT411-SRT-BD-VSL1-L12-CL1').chips.some((c) => c.text === 'Só no CRM'));
 });
 
-test('ClickUp com o mesmo material com e sem "MTnnn-" vira uma linha só', () => {
-  const t2 = [...tasks,
-    { id: 'Y1', listId: '901329213413', name: 'A [MT411-SRT-BD-VSL1-L12-CL1]', url: 'u1', parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: 1, assignees: [], fields: { tracking: 'MT411-SRT-BD-VSL1-L12-CL1', segmentacao: ['Lead'], afiliados: [], copywriter: [] } },
-    { id: 'Y2', listId: '901329213413', name: 'A [$29]', url: 'u2', parentId: null, status: 'enviado pros afiliados', statusType: 'closed', dateCreated: 1, assignees: [], fields: { tracking: 'SRT-BD-VSL1-L12-CL1', segmentacao: ['Lead'], afiliados: [], copywriter: [] } }];
-  const o = reconcile({ tasks: t2, crm: [...crm, { id: 'y', type: 'lead', esteira: 'lead', track_id: 'MT411-SRT-BD-VSL1-L12-CL1', status: 'Enviado' }] });
-  assert.equal(o.rows.find((r) => r.key === 'MT411-SRT-BD-VSL1-L12-CL1').cu.links.length, 2);
-  assert.ok(!o.rows.some((r) => r.key === 'SRT-BD-VSL1-L12-CL1'));
+test('Regra 2: Material GEX = Externo fora; CRM sem card e sem copy/editor vira legado', async () => {
+  const { fromApi } = await import('./crm.mjs');
+  assert.equal(fromApi({ id: 'e', tipo: 'lead', status: 'Enviado', nutricao: true, material_gex: false }).fora_do_escopo, true);
+  assert.equal(fromApi({ id: 'e', tipo: 'lead', status: 'Enviado', nutricao: true, material_gex: 'Externo' }).fora_do_escopo, true);
+  const o = reconcile({ tasks, crm: [...crm, crmItem('s1', 'MT304-X', { copywriter: null, editors: [] }), crmItem('s2', 'MT305-X', { editors: [] })] });
+  assert.ok(!o.rows.some((r) => ['MT304-X', 'MT305-X'].includes(r.key)));
+  assert.equal(o.ignored.filter((i) => i.reason.startsWith('Legado do CRM')).length, 2);
+});
+
+test('Regra 3: Ads soma os cards do PACK e compara com criativos únicos (sem 16x9 nem repetido)', async () => {
+  const { criativosUnicos } = await import('./engine.mjs');
+  assert.equal(criativosUnicos(['SK-P107-GT-AD01-ML.mp4', 'SK-P107-GT-AD01-ML-16x9.mp4', 'SK-P107-GT-AD02-ML.mp4', 'SK-P107-GT-AD02-ML (1).mp4', 'SK-P107-GT-AD03.mp4']), 3);
+  const t2 = tasks.map((x) => x.id === 'P2' ? { ...x, fields: { ...x.fields, quantidade: 3 } } : x.id === 'P3' ? { ...x, fields: { ...x.fields, quantidade: 4 } } : x);
+  const files = Array.from({ length: 34 }, (_, i) => `AD${String(i + 1).padStart(2, '0')}.mp4`).concat(['AD01-16x9.mp4', 'AD02 (1).mp4']);
+  const c2 = crm.map((x) => x.id === 'c4' ? { ...x, arquivos: files } : x);
+  const r = reconcile({ tasks: t2, crm: c2 }).rows.find((x) => x.key === 'PACK136');
+  assert.equal(r.cu.qtd, 34); assert.equal(r.crm.qtd, 34);
+  assert.ok(!r.chips.some((c) => c.text.startsWith('Quantidade')));
+  const r2 = reconcile({ tasks: t2, crm }).rows.find((x) => x.key === 'PACK136'); // sem lista de arquivos: não compara
+  assert.ok(!r2.chips.some((c) => c.text.startsWith('Quantidade')));
+});
+
+test('Regra 4: "Grupo LDS" no ClickUp = "LDS" no CRM', () => {
+  const t2 = tasks.map((x) => x.id === 'C1' ? { ...x, fields: { ...x.fields, afiliados: [{ id: 'l', name: 'Grupo LDS <> Experience Group' }] } } : x);
+  const c2 = crm.map((x) => x.id === 'c3' ? { ...x, affiliate_queue: [{ affiliate_name: 'LDS', status: 'A enviar' }] } : x);
+  const r = reconcile({ tasks: t2, crm: c2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
+  assert.ok(!r.chips.some((c) => c.text.startsWith('Afiliado')));
+});
+
+test('Regra 5: PACK14, PACK35, MT137, MT470 e OLV-OT-VSL1-L1 vão para o legado', () => {
+  const t2 = [...tasks, card('O1', 'OLV-OT-VSL1-L1-CL1'), card('N1', 'MT137-NST-PS-VSL1-L1-ML1-CL1')];
+  const c2 = [...crm, crmItem('p14', null, { type: 'Ads/Pack', esteira: 'ads', pack_number: 14 }), crmItem('m470', 'MT470-YGT-JY-VSL1-L1-CL1')];
+  const o = reconcile({ tasks: t2, crm: c2 });
+  for (const k of ['OLV-OT-VSL1-L1-CL1', 'MT137-NST-PS-VSL1-L1-ML1-CL1', 'PACK14', 'MT470-YGT-JY-VSL1-L1-CL1']) assert.ok(!o.rows.some((r) => r.key === k), k);
+  assert.equal(o.ignored.filter((i) => i.reason === 'Legado definido na conferência').length, 4);
 });
 
 test('driveId extrai o mesmo ID de formatos diferentes', () => {
