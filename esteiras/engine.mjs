@@ -407,7 +407,10 @@ function evaluate(m, children) {
     if (cu.state === 'producao' && crm.state !== 'producao') {
       chips.push({ text: `Status: ClickUp em produção × CRM ${crm.statusText}`, sev: SEV.STATUS });
     } else if (cu.state === 'pronto') {
-      if (crm.state !== 'pronto') chips.push({ text: `Status: ClickUp prontos × CRM ${crm.statusText}`, sev: SEV.STATUS });
+      // Regra da esteira (dev, 17/12/2026): o card fica em "materiais prontos" enquanto houver afiliado "A enviar",
+      // mesmo com o material já Enviado/Em teste/Validado (a catraca do CRM só anda pra frente). Isso é envio
+      // pendente da CX, não divergência: não conta como erro (aparece em "aguardandoCX").
+      if (crm.state !== 'pronto' && !aEnviar) chips.push({ text: `Status: ClickUp prontos × CRM ${crm.statusText}`, sev: SEV.STATUS });
       else if ((cu.afiliados || []).length && !aEnviar) chips.push({ text: "CRM Disponível sem afiliado em 'A enviar'", sev: SEV.STATUS });
     } else if (cu.state === 'enviado') {
       if (crm.state !== 'enviado') chips.push({ text: `Status: ClickUp enviado × CRM ${crm.statusText}`, sev: SEV.STATUS });
@@ -459,5 +462,7 @@ function evaluate(m, children) {
   const trackLabel = m.key.startsWith('TASK:') || m.key.startsWith('CRM:') ? '—' : m.key;
   const nomes = String(f.nomeMaterial || '').split(/\s+\|\s+/).filter(Boolean);
   const name = nomes.find((n) => n.toUpperCase().includes(m.key)) || nomes[0] || first?.name || m.crm[0]?.name || m.key;
-  return { key: m.key, type, trackLabel, name, squad, cu, crm, chips, severity };
+  const aguardandoCX = !!(cu && crm && cu.state === 'pronto' && crm.state !== 'pronto'
+    && crm.fila.some((q) => fold(q.status) === 'a enviar'));
+  return { key: m.key, type, trackLabel, name, squad, cu, crm, chips, severity, aguardandoCX };
 }

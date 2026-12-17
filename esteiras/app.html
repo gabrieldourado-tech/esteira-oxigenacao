@@ -479,6 +479,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
           <button class="pill" data-sev="2"><i class="s2c"></i><b class="num">${n(2)}</b> sem par</button>
           <button class="pill" data-sev="1"><i class="s1c"></i><b class="num">${n(1)}</b> campo diferente</button>
           <span class="pill" style="cursor:default"><i style="background:var(--ok)"></i><b class="num">${conferidas}</b> conferidas na call</span>
+          <span class="pill" style="cursor:default" title="${esc(D.rows.filter((r) => r.aguardandoCX).map((r) => r.trackLabel === '—' ? r.name : r.trackLabel).join(', '))}"><i style="background:var(--crm)"></i><b class="num">${D.rows.filter((r) => r.aguardandoCX).length}</b> aguardando envio da CX (não é erro)</span>
         </div>
       </div>
     </section>`;

@@ -30,7 +30,7 @@ O pedido completo ao dev (endpoint `/api/espelho/materiais`, campos e perguntas)
 - **Casamento:** Tracking ID (campo pode ter vários, separados por vírgula) → senão `clickup_task_id` do CRM → senão "sem par". Ads: pelo número do `[PACKnnn]` no título.
 - PACK em vários cards = 1 material (pack dividido entre editores). Track ID repetido = 1 material.
 - **Em produção (ClickUp):** demanda mãe em pendente, fazendo, ajuste ou revisão, classificada pelo título. Lead e Microlead contam N; leva de Ads e leva de Presell contam 1 (igual ao CRM).
-- **Equivalência:** demanda aberta = CRM Em produção · "materiais prontos" = Disponível com afiliado em "A enviar" · "enviado pros afiliados" = Enviado/Em teste/Controle e nada em "A enviar" · Presell/BackRedirect devem estar enviados.
+- **Equivalência:** demanda aberta = CRM Em produção · "materiais prontos" = Disponível com afiliado em "A enviar" (ou material já Enviado/Em teste/Validado com algum afiliado ainda em "A enviar": conta como "aguardando envio da CX", não como erro) · "enviado pros afiliados" = Enviado/Em teste/Controle e nada em "A enviar" · Presell/BackRedirect devem estar enviados.
 - **Checagem interna:** subtask aberta, sem filhas, sem responsável (Instituto Experience não conta), nas demandas. Subtasks copiadas dentro dos cards das esteiras são ignoradas.
 - **Ignorados (cinza):** Lead/Microlead/Troca sem Tracking (legado), Ads sem PACK, Closes na esteira de Troca criados antes de 11/12/2026 18h, levas de Ads tipo "Variações".
 - **Gravidade:** status errado > sem par > campo divergente.

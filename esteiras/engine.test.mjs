@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { reconcile, classifyDemand, splitTracking, trackKey, driveId } from './engine.mjs';
 import { normalizeTask } from './normalize.mjs';
 import { tasks, crm } from './fixtures-tasks.mjs';
+import { SEV } from './config.mjs';
 
 const out = reconcile({ tasks, crm, now: 0 });
 const row = (key) => out.rows.find((r) => r.key === key);
@@ -94,6 +95,23 @@ test('Enviado no ClickUp com afiliado ainda "A enviar" no CRM', () => {
   const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, status: 'Enviado' } : x);
   const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
   assert.ok(r.chips.some((c) => c.text.includes("'A enviar'")));
+});
+
+test('Prontos no ClickUp + material já Enviado + afiliado "A enviar" = aguardando CX, não é erro', () => {
+  const t2 = tasks.map((x) => x.id === 'C1' ? { ...x, status: 'materiais prontos', statusType: 'open' } : x);
+  const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, status: 'Enviado',
+    affiliate_queue: [{ affiliate_name: 'Wahaha', status: 'A enviar' }, { affiliate_name: 'LDS', status: 'Enviado' }] } : x);
+  const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
+  assert.ok(!r.chips.some((c) => c.sev === SEV.STATUS), JSON.stringify(r.chips));
+  assert.equal(r.aguardandoCX, true);
+});
+
+test('Prontos no ClickUp + material Enviado + ninguém "A enviar" continua sendo erro de status', () => {
+  const t2 = tasks.map((x) => x.id === 'C1' ? { ...x, status: 'materiais prontos', statusType: 'open' } : x);
+  const crm2 = crm.map((x) => x.id === 'c3' ? { ...x, status: 'Enviado', affiliate_queue: [{ affiliate_name: 'Wahaha', status: 'Enviado' }] } : x);
+  const r = reconcile({ tasks: t2, crm: crm2 }).rows.find((x) => x.key === 'MT473-EHB-TL-VSL1-L5-CL1');
+  assert.ok(r.chips.some((c) => c.text.startsWith('Status: ClickUp prontos')));
+  assert.equal(r.aguardandoCX, false);
 });
 
 test('Ordenação: status errado antes de sem par antes de campo', () => {
