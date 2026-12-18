@@ -350,7 +350,7 @@ function evaluate(m, children) {
     const states = uniq(m.cards.map((c) => cardState(c.status)));
     if (states.length > 1) chips.push({ text: 'Cards do mesmo material em status diferentes', sev: SEV.STATUS });
     const state = states.includes('pronto') ? 'pronto' : states[0];
-    cu = { state, statusText: uniq(m.cards.map((c) => c.status)).join(' / ') };
+    cu = { state, statusText: uniq(m.cards.map((c) => c.status)).join(' / '), cardIds: m.cards.map((c) => c.id) };
   } else if (m.demands.length) {
     cu = { state: 'producao', statusText: `demanda: ${uniq(m.demands.map((d) => d.status)).join(' / ')}` };
   }

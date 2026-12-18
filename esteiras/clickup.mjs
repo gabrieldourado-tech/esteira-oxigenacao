@@ -69,5 +69,23 @@ export function createClickUp({ token, minIntervalMs = 2000, fetchImpl = fetch, 
     return all;
   }
 
-  return { get, listTasks, listFields, updatedSince, stats: () => ({ requests }) };
+  /** Desde quando cada task está no status atual (ClickApp "Total time in Status"). Map id → ms. */
+  async function desdeStatusAtual(ids) {
+    const out = new Map();
+    for (let i = 0; i < ids.length; i += 100) {
+      const lote = ids.slice(i, i + 100);
+      if (!lote.length) break;
+      const data = lote.length === 1
+        ? { [lote[0]]: await get(`/task/${lote[0]}/time_in_status`) }
+        : await get('/task/bulk_time_in_status/task_ids', { task_ids: lote });
+      for (const [id, v] of Object.entries(data || {})) {
+        const cur = v?.current_status;
+        const since = Number(cur?.total_time?.since ?? cur?.since);
+        if (since) out.set(id, since);
+      }
+    }
+    return out;
+  }
+
+  return { get, listTasks, listFields, updatedSince, desdeStatusAtual, stats: () => ({ requests }) };
 }

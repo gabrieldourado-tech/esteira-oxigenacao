@@ -30,7 +30,7 @@ const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 const LISTAS = [...Object.keys(ESTEIRAS), ...Object.keys(DEMANDAS)];
 const cu = createClickUp({ token: process.env.CLICKUP_TOKEN, minIntervalMs: 1000, log });
-const estado = { raw: new Map(), defs: new Map(), ultimaCompleta: 0, ultimaLeitura: 0, publicados: [], crm: null };
+const estado = { raw: new Map(), defs: new Map(), ultimaCompleta: 0, ultimaLeitura: 0, publicados: [], crm: null, desde: new Map() };
 const CRM_MODE = process.env.CRM_MODE || 'mock';
 
 async function leituraCompleta() {
@@ -51,6 +51,7 @@ async function leituraIncremental(desde) {
     if (!LISTAS.includes(lista)) { estado.raw.delete(t.id); continue; } // saiu das listas conferidas
     if (t.parent && ESTEIRAS[lista]) continue;                           // subtask copiada no card da esteira
     estado.raw.set(t.id, t);
+    estado.desde.delete(t.id); // mudou: relê desde quando está no status
   }
   return mudaram.length;
 }
@@ -72,7 +73,7 @@ async function rodada() {
   let modo; let mudaram = 0;
   const antes = cu.stats().requests;
   if (!estado.ultimaCompleta || inicio - estado.ultimaCompleta > COMPLETA_CADA) {
-    await leituraCompleta(); estado.ultimaCompleta = inicio; modo = 'completa';
+    await leituraCompleta(); estado.ultimaCompleta = inicio; modo = 'completa'; estado.desde.clear();
   } else {
     mudaram = await leituraIncremental(estado.ultimaLeitura - 30e3); modo = 'incremental'; // 30 s de folga contra relógio
   }
@@ -97,6 +98,13 @@ async function rodada() {
     crmPronto = estado.crm.items ? estado.crm : { items: mockFromClickUp(tasks), at: Date.now(), erro: estado.crm.erro };
   }
   const dados = await montar({ tasks, requests: cu.stats().requests - antes, clickupAt: inicio, modo, crmPronto });
+  // há quanto tempo cada card está em "materiais prontos" (tooltip do "aguardando CX"); falha aqui não derruba a rodada
+  const prontos = dados.rows.filter((r) => r.cu?.state === 'pronto').flatMap((r) => r.cu.cardIds || []);
+  const faltam = prontos.filter((id) => !estado.desde.has(id));
+  if (faltam.length) {
+    try { for (const [id, ms] of await cu.desdeStatusAtual(faltam)) estado.desde.set(id, ms); } catch (e) { console.error('tempo no status falhou:', e.message); }
+  }
+  dados.prontosDesde = Object.fromEntries(prontos.filter((id) => estado.desde.has(id)).map((id) => [id, estado.desde.get(id)]));
   // base para o botão ↻ Sincronizar do painel refazer a conferência no navegador (dentro do pacote criptografado)
   dados.base = { tasks, crm: crmPronto?.items || null, defs: Object.fromEntries(estado.defs) };
   dados.hash = createHash('sha1').update(JSON.stringify([dados.rows, dados.internal, dados.scoreboard, dados.ignored, dados.unclassified])).digest('hex').slice(0, 12);
