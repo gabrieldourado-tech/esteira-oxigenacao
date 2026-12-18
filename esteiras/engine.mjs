@@ -241,6 +241,7 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     for (const d of m.demands) taskKeyIndex.set(d.id, m.key);
   }
   const producaoCRM = Object.fromEntries(TIPOS.map((x) => [x.id, 0]));
+  const producaoCRMIds = []; // para tirar do placar o que depois cair no legado
   const linkErrado = new Set();
   // início de cada esteira no ClickUp: material do CRM mais antigo que isso e sem par é legado
   const inicioEsteira = {};
@@ -254,7 +255,7 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     const top = it.clickup_task_id ? topDemand(it.clickup_task_id) : null;
     // a esteira dita pelo próprio CRM vale primeiro; a da demanda do ClickUp só completa quando o CRM não diz
     const type = it.esteira || (top && demandType.get(top)) || normCrmType(it.type);
-    if (crmState(it.status) === 'producao' && type) producaoCRM[type] += 1;
+    if (crmState(it.status) === 'producao' && type) { producaoCRM[type] += 1; producaoCRMIds.push([type, it.id]); }
     let key = normCrmType(it.type) === 'ads' && it.pack_number != null
       ? `PACK${Number(it.pack_number)}` : trackKey(it.track_id);
     if (!key || !materials.has(key)) {
@@ -296,6 +297,10 @@ export function reconcile({ tasks = [], crm = [], now = Date.now() } = {}) {
     rows.push(evaluate(m, children));
   }
   rows.sort((a, b) => b.severity - a.severity || a.type.localeCompare(b.type) || a.key.localeCompare(b.key));
+
+  // material do CRM que foi para o legado não entra no placar (senão sobra -1 em "Em produção" sem item na lista)
+  const legadoIds = new Set(ignored.map((i) => i.task?.id));
+  for (const [ty, id] of producaoCRMIds) if (legadoIds.has(id)) producaoCRM[ty] -= 1;
 
   // 5) Placar
   const scoreboard = {};

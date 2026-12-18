@@ -200,6 +200,13 @@ test('Regra 4: "Grupo LDS" no ClickUp = "LDS" no CRM', () => {
   assert.ok(!r.chips.some((c) => c.text.startsWith('Afiliado')));
 });
 
+test('CRM em produção que vai pro legado não conta no placar', () => {
+  const base = reconcile({ tasks, crm }).scoreboard.lead.producao.crm;
+  const o = reconcile({ tasks, crm: [...crm, { id: 'lx', type: 'lead', esteira: 'lead', track_id: 'MT252-SDS-VT-VSL2-L1-CL1', status: 'Em produção', copywriter: null, editors: [], created_at: '2026-10-23T00:00:00Z' }] });
+  assert.equal(o.scoreboard.lead.producao.crm, base);
+  assert.ok(o.ignored.some((i) => i.task.id === 'lx'));
+});
+
 test('Regra 5: PACK14, PACK35, MT137, MT470 e OLV-OT-VSL1-L1 vão para o legado', () => {
   const t2 = [...tasks, card('O1', 'OLV-OT-VSL1-L1-CL1'), card('N1', 'MT137-NST-PS-VSL1-L1-ML1-CL1')];
   const c2 = [...crm, crmItem('p14', null, { type: 'Ads/Pack', esteira: 'ads', pack_number: 14 }), crmItem('m470', 'MT470-YGT-JY-VSL1-L1-CL1')];
