@@ -95,7 +95,13 @@ export const NICHO_EQUIV = {
 
 // Afiliado com nomes diferentes no ClickUp e no Affiliate Center (só para comparar)
 export const AFILIADO_EQUIV = {
+  // Mesma tabela de equivalência do robô do Aff Center (decisões do Douradex, 17/12/2026).
   'grupo lds': 'lds',
+  'douglas skaetta': 'lds',
+  'nathan (p.a)': 'nathan',
+  'nathan (pa)': 'nathan',
+  'allan droppa': 'alex droppa',
+  'grupo nexis': 'nexis - alex barbosa',
 };
 
 // Legado definido na conferência (15/12/2026): fica em "Legado e exceções", fora do confronto.
