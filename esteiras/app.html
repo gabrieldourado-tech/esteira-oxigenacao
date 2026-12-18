@@ -68,6 +68,7 @@ code,.code{font-family:var(--mono);font-size:12.5px;letter-spacing:.01em;color:v
 .nav button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--cu),var(--crm))}
 .nav .n{margin-left:7px;font-size:12px;color:var(--hot)}
 .nav .n.z{color:var(--dim)}
+.nav .n.neu{color:#9fb4d6}
 
 main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
 .alert{display:flex;gap:10px;align-items:center;border:1px solid rgba(255,106,85,.35);background:var(--hot-soft);color:#ffd5cf;padding:12px 16px;border-radius:var(--r-md);margin-bottom:20px}
@@ -131,6 +132,12 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
 #cxpop .li .d{white-space:nowrap;text-align:right}
 #cxpop .li.late .d,#cxpop .li.late code{color:var(--warm)}
 #cxpop .foot{margin-top:8px;color:var(--dim);font-size:12px}
+.item.cx .sv{background:#5d7395} .item.cx.late .sv{background:var(--warm)}
+.cxdias{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:8px;background:rgba(159,180,214,.1);color:#c3d2ea;border:1px solid rgba(159,180,214,.25)}
+.item.late .cxdias{background:rgba(255,180,84,.12);color:#ffd9a6;border-color:rgba(255,180,84,.35)}
+.fila{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;font-size:13.5px;color:var(--ink2)}
+.fila b{font-weight:500;color:var(--ink)} .fila .ok{color:var(--dim)}
+.cxtop{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
 .quiet .bar .fill{opacity:.25}
 
 /* ---------- seções ---------- */
@@ -426,9 +433,9 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
   }
   function renderTabs() {
     const cnt = (id) => D.rows.filter((r) => r.type === id && r.chips.length).length + D.internal.filter((i) => i.type === id).length;
-    const items = [['geral', 'Visão geral', null], ...D.tipos.map((t) => [t.id, t.label, cnt(t.id)]), ['ign', 'Legado e exceções', null]];
+    const items = [['geral', 'Visão geral', null], ...D.tipos.map((t) => [t.id, t.label, cnt(t.id)]), ['cx', 'Aguardando CX', cxRows().length], ['ign', 'Legado e exceções', null]];
     $('#tabs').innerHTML = items.map(([id, label, n]) =>
-      `<button data-t="${id}" class="${tab === id ? 'on' : ''}">${esc(label)}${n === null ? '' : `<span class="n num ${n ? '' : 'z'}">${n}</span>`}</button>`).join('');
+      `<button data-t="${id}" class="${tab === id ? 'on' : ''}">${esc(label)}${n === null ? '' : `<span class="n num ${n ? (id === 'cx' ? 'neu' : '') : 'z'}">${n}</span>`}</button>`).join('');
     $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; sevFilter = 0; renderAll(); window.scrollTo({ top: 0 }); } };
   }
   function staleBanner() {
@@ -552,7 +559,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
           <button class="pill" data-sev="2"><i class="s2c"></i><b class="num">${n(2)}</b> sem par</button>
           <button class="pill" data-sev="1"><i class="s1c"></i><b class="num">${n(1)}</b> campo diferente</button>
           <span class="pill" style="cursor:default"><i style="background:var(--ok)"></i><b class="num">${conferidas}</b> conferidas na call</span>
-          <span class="pill" style="cursor:default" title="${esc(D.rows.filter((r) => r.aguardandoCX).map((r) => r.trackLabel === '—' ? r.name : r.trackLabel).join(', '))}"><i style="background:var(--crm)"></i><b class="num">${D.rows.filter((r) => r.aguardandoCX).length}</b> aguardando envio da CX (não é erro)</span>
+          <span class="pill" data-go="cx" role="button" tabindex="0" title="Abrir a aba Aguardando CX"><i style="background:#9fb4d6"></i><b class="num">${cxRows().length}</b> aguardando envio da CX</span>
         </div>
       </div>
     </section>`;
@@ -669,6 +676,39 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     </div><div class="acts">${links(r)}</div></article>`;
   }
 
+  // ---------- aguardando CX ----------
+  const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  function cxRows(type) {
+    const desde = D.prontosDesde || {};
+    return D.rows.filter((r) => r.aguardandoCX && (!type || r.type === type)).map((r) => {
+      const ts = (r.cu?.cardIds || []).map((c) => desde[c]).filter(Boolean);
+      const dias = ts.length ? Math.floor((Date.now() - Math.min(...ts)) / 864e5) : null;
+      const nome = (q) => String(q.affiliate_name || '').replace(/\s*<>.*$/, '');
+      const falta = (r.crm?.fila || []).filter((q) => fold(q.status) === 'a enviar').map(nome);
+      const foi = (r.crm?.fila || []).filter((q) => fold(q.status) !== 'a enviar').map((q) => `${nome(q)} (${q.status})`);
+      return { r, dias, falta, foi };
+    }).sort((a, b) => (b.dias ?? -1) - (a.dias ?? -1));
+  }
+  function renderCX() {
+    const all = cxRows(); const late = all.filter((x) => x.dias > CX_DIAS).length;
+    const dias = (d) => d === null ? 'sem data' : d === 0 ? 'desde hoje' : d === 1 ? 'há 1 dia' : `há ${d} dias`;
+    let h = `<div class="sec" style="margin-top:6px"><h2>Aguardando envio da CX</h2><p>Já foram pra pelo menos 1 afiliado, mas ainda falta enviar pra outro. O card só vai pra "enviado pros afiliados" quando a fila zerar.</p></div>`;
+    h += `<div class="cxtop"><span class="pill" style="cursor:default"><b class="num">${all.length}</b> materiais</span>${late ? `<span class="pill" style="cursor:default"><i style="background:var(--warm)"></i><b class="num">${late}</b> há mais de ${CX_DIAS} dias em prontos</span>` : ''}</div>`;
+    for (const t of D.tipos) {
+      const l = all.filter((x) => x.r.type === t.id);
+      if (!l.length) continue;
+      h += `<div class="sec" style="margin-top:26px"><h2 style="font-size:16px;color:var(--ink2)">${esc(t.label)}</h2><p class="num">${l.length}</p></div><div class="list">${l.map(({ r, dias: d, falta, foi }) =>
+        `<article class="item cx ${d > CX_DIAS ? 'late' : ''}"><div class="sv"></div><div class="body">
+          <div class="meta"><span class="tag">${r.squad ? esc(r.squad) : esc(t.label)}</span>${r.trackLabel !== '—' ? `<code>${esc(r.trackLabel)}</code>` : ''}</div>
+          <div class="iname" style="margin-bottom:7px">${esc(r.name)}</div>
+          <span class="cxdias num">Em "materiais prontos" ${dias(d)}</span>
+          <div class="fila"><span>Falta enviar: <b>${falta.length ? falta.map(esc).join(', ') : '—'}</b></span>${foi.length ? `<span class="ok" title="${esc(foi.join(', '))}">Já na fila do CRM: ${foi.length} ${foi.length === 1 ? 'afiliado' : 'afiliados'}</span>` : ''}</div>
+        </div><div class="acts">${links(r)}</div></article>`).join('')}</div>`;
+    }
+    if (!all.length) h += '<div class="empty">Nada aguardando a CX: todos os materiais prontos já foram enviados.</div>';
+    $('#view').innerHTML = h;
+  }
+
   function renderIgn() {
     const groups = {};
     for (const i of D.ignored) (groups[i.reason] ||= []).push(i);
@@ -698,7 +738,7 @@ main{padding:28px 28px 80px;max-width:1480px;margin:0 auto}
     const y = window.scrollY;
     const open = [...document.querySelectorAll('.item.open .iname')].map((n) => n.textContent);
     if (silent) first = false;
-    if (tab === 'geral') renderGeral(); else if (tab === 'ign') renderIgn(); else renderTipo(tab);
+    if (tab === 'geral') renderGeral(); else if (tab === 'ign') renderIgn(); else if (tab === 'cx') renderCX(); else renderTipo(tab);
     if (silent) { window.scrollTo(0, y); document.querySelectorAll('.item').forEach((it) => { if (open.includes(it.querySelector('.iname')?.textContent)) it.classList.add('open'); }); }
     const view = $('#view');
     if (first) requestAnimationFrame(() => { view.classList.add('ready'); view.classList.remove('boot'); });
