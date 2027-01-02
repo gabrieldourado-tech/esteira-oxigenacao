@@ -71,9 +71,11 @@ export function criativosUnicos(arquivos) {
 /** Classifica uma demanda (task mãe) pelo título; fallback pela Segmentação. */
 export function classifyDemand(title, segmentacao = []) {
   const t = fold(title);
-  if (/varia[cç]/.test(t) && /\bads?\b/.test(t)) return { type: 'ads', n: 0, variacoes: true };
   let m;
+  // "Leva de N Novos Ads" vem antes: o título pode citar variações no meio ("[2 Bodys Novos + Variações]") e continua sendo leva de Ads
   if ((m = t.match(/leva de 0*(\d+) nov[oa]s? ads?\b/))) return { type: 'ads', n: Number(m[1]) };
+  // só é Variações quando a própria leva é de variações: "Leva de N Variações"
+  if (/leva de 0*\d+ varia[cç]/.test(t)) return { type: 'ads', n: 0, variacoes: true };
   if ((m = t.match(/cria(?:c|ç)ao de 0*(\d+) novas? microleads?/))) return { type: 'microlead', n: Number(m[1]) };
   if ((m = t.match(/cria(?:c|ç)ao de 0*(\d+) novas? leads?/))) return { type: 'lead', n: Number(m[1]) };
   if (/troca de pote/.test(t)) return { type: 'troca', n: 1 };

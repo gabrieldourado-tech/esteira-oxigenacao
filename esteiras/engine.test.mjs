@@ -30,6 +30,8 @@ test('Classificação das demandas pelos títulos reais', () => {
   assert.equal(c('📦 Criação Novo Produto [Zumbido]'), null);
   assert.equal(c('🎬 Criação de 5 Vídeos-Reviews - SIX #9'), null);
   assert.equal(c('Leva de 10 Variações de Ads').variacoes, true);
+  assert.equal(c('🔔 Leva de 15 Variações [HoneyBreath]').variacoes, true);
+  assert.deepEqual(c('🔔 Leva de 15 Novos Ads [Sodatide] [2 Bodys Novos + Variações]'), { type: 'ads', n: 15 });
 });
 
 test('Em produção: microleads contam N; leva de Ads conta 1 (igual ao CRM); standby não conta', () => {
